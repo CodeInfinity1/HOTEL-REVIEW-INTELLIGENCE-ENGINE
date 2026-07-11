@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+
+# OS
+.DS_Store
+
+# Regenerable artifacts (produced by the pipeline; not source of truth)
+data/processed/
+data/cache/
+
+# Unrelated toolkit material that happens to live in the working directory
+mcp-server-mas-sequential-thinking/
+.codex/
+.impeccable/
+UPDATED Hackathon Participant Toolkit - Hotel Review.docx

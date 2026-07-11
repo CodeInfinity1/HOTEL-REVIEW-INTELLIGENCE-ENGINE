@@ -1,0 +1,91 @@
+{
+  "oracle": {
+    "n_entries": 87,
+    "n_openers": 6,
+    "n_closers": 6,
+    "n_aspect_sentences": 75,
+    "n_aspects": 15,
+    "aspects": [
+      "accessibility",
+      "beach",
+      "cleanliness",
+      "culture",
+      "family",
+      "food",
+      "location",
+      "luxury",
+      "nightlife",
+      "quiet",
+      "safety",
+      "service_staff",
+      "spa",
+      "value",
+      "wifi_work"
+    ],
+    "n_claim_gap": 3
+  },
+  "coverage": {
+    "n_reviews": 50000,
+    "n_sentences": 136451,
+    "n_matched_sentences": 136451,
+    "coverage_rate": 1.0,
+    "fully_covered": true,
+    "n_unmatched_unique": 0,
+    "structure": {
+      "0o_0c_1a": 3885,
+      "0o_0c_2a": 9831,
+      "0o_0c_3a": 1301,
+      "0o_1c_1a": 2656,
+      "0o_1c_2a": 6557,
+      "0o_1c_3a": 924,
+      "1o_0c_1a": 3784,
+      "1o_0c_2a": 9691,
+      "1o_0c_3a": 1342,
+      "1o_1c_1a": 2644,
+      "1o_1c_2a": 6544,
+      "1o_1c_3a": 841
+    }
+  },
+  "rating_consistency": {
+    "n_reviews": 50000,
+    "n_contradictions": 0,
+    "deterministic": true,
+    "monotonic": true,
+    "bucket_means": {
+      "negative": 1.8786,
+      "zero": 3.3074,
+      "positive": 4.3703
+    },
+    "mean_rating_by_sum": {
+      "-2": 1.8824,
+      "-1": 1.8747,
+      "0": 3.3074,
+      "1": 4.368,
+      "2": 4.3735
+    },
+    "crosstab": {
+      "-2": {
+        "1": 356,
+        "2": 2671
+      },
+      "-1": {
+        "1": 369,
+        "2": 2577
+      },
+      "0": {
+        "3": 15090,
+        "4": 2782,
+        "5": 1602
+      },
+      "1": {
+        "4": 9121,
+        "5": 5310
+      },
+      "2": {
+        "4": 6341,
+        "5": 3781
+      }
+    },
+    "contradiction_examples": []
+  }
+}

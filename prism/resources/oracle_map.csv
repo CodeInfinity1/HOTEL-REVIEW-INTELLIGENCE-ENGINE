@@ -1,0 +1,88 @@
+sentence_text,role,aspect,polarity,subtype,notes
+Second time staying at this property.,opener,,0,,context opener; not counted in rating sum
+Stayed here for a few nights.,opener,,0,,context opener; not counted in rating sum
+Stopped here on a longer trip.,opener,,0,,context opener; not counted in rating sum
+We had high hopes for this stay.,opener,,0,,context opener; not counted in rating sum
+Booked this for a short trip.,opener,,0,,context opener; not counted in rating sum
+Chose this hotel based on the reviews.,opener,,0,,context opener; not counted in rating sum
+Would book again without hesitation.,closer,,1,,"closing sentiment; descriptive only, not counted in rating sum"
+Overall a solid choice.,closer,,1,,"closing sentiment; descriptive only, not counted in rating sum"
+Would consider returning.,closer,,1,,"closing sentiment; descriptive only, not counted in rating sum"
+"Decent for one night, not for longer.",closer,,-1,,"closing sentiment; descriptive only, not counted in rating sum"
+Mixed feelings overall but mostly positive.,closer,,0,,"closing sentiment; descriptive only, not counted in rating sum"
+Not sure I'd come back.,closer,,-1,,"closing sentiment; descriptive only, not counted in rating sum"
+The level of refinement and personal service was world-class.,aspect,luxury,1,,
+"Impeccable five-star service, every tiny detail considered.",aspect,luxury,1,,
+Pure luxury from check-in to checkout — utterly indulgent.,aspect,luxury,1,,
+Called itself five-star but the service felt distinctly mid-range.,aspect,luxury,-1,claim_gap,marketing-claim-vs-reality
+Didn't live up to its luxury billing at all.,aspect,luxury,-1,claim_gap,marketing-claim-vs-reality
+The spa was a highlight — incredible massages and a serene relaxation pool.,aspect,spa,1,,
+Wonderful wellness facilities; the sauna and treatments left us completely refreshed.,aspect,spa,1,,
+A proper retreat: yoga in the morning and an excellent spa in the afternoon.,aspect,spa,1,,
+Wellness facilities were tired and the pool was often closed.,aspect,spa,-1,,
+The spa was small and underwhelming for a property of this class.,aspect,spa,-1,,
+"The business center and conference facilities were excellent, ideal for work trips.",aspect,wifi_work,1,,
+Great setup for business travel: fast reliable internet and a proper desk.,aspect,wifi_work,1,,
+Meeting rooms were well-equipped and the WiFi was rock solid for video calls.,aspect,wifi_work,1,,
+No proper workspace and the internet was far too slow for business.,aspect,wifi_work,-1,,
+"WiFi kept dropping during calls, which was frustrating for work.",aspect,wifi_work,-1,,
+"Loved that it sat in a genuine local neighborhood, not a tourist bubble.",aspect,culture,1,,
+Great base for experiencing the real culture — artisans and street food all around.,aspect,culture,1,,
+Steps away from authentic local markets and family-run eateries.,aspect,culture,1,,
+Felt like a generic tourist zone with no local character at all.,aspect,culture,-1,,
+Very touristy strip; hard to find anything authentic or local nearby.,aspect,culture,-1,,
+Front desk was friendly and incredibly helpful with every request.,aspect,service_staff,1,,
+The team remembered our names and anticipated everything we needed.,aspect,service_staff,1,,
+"Staff went above and beyond — genuinely warm, attentive service throughout.",aspect,service_staff,1,,
+Service was indifferent and slow throughout the stay.,aspect,service_staff,-1,,
+Front desk was rude and unhelpful whenever we asked for anything.,aspect,service_staff,-1,,
+Excellent value for the price — far better than I expected for the rate.,aspect,value,1,,
+"Affordable and comfortable, a smart choice for a tighter budget.",aspect,value,1,,
+Great bang for your buck; you really get a lot for what you pay.,aspect,value,1,,
+Overpriced for what you actually get.,aspect,value,-1,,
+"Far too expensive for such an average, no-frills experience.",aspect,value,-1,,
+Spotlessly clean room and an immaculate bathroom.,aspect,cleanliness,1,,
+"Everything was sparkling clean, clearly very well maintained.",aspect,cleanliness,1,,
+Housekeeping was impeccable; the room was fresh every single day.,aspect,cleanliness,1,,
+Room wasn't clean on arrival — found hair in the bathroom.,aspect,cleanliness,-1,,
+Housekeeping was inconsistent and the carpets looked grubby.,aspect,cleanliness,-1,,
+"Fully step-free with a spacious, well-designed accessible room.",aspect,accessibility,1,,
+Getting around was easy with my wheelchair; ramps and lifts everywhere.,aspect,accessibility,1,,
+"Excellent accessibility — wide doorways, roll-in shower, and helpful staff.",aspect,accessibility,1,,
+Not accessible — no ramps and the lift didn't reach all floors.,aspect,accessibility,-1,,
+Step-heavy layout made it very difficult with reduced mobility.,aspect,accessibility,-1,,
+Just steps from a beautiful stretch of beach with loungers ready.,aspect,beach,1,,
+Direct beach access made the whole stay feel like a proper getaway.,aspect,beach,1,,
+Woke up to the sea every morning — the beachfront setting was perfect.,aspect,beach,1,,
+"The beach was a 20-minute drive away, not 'on the beach' as advertised.",aspect,beach,-1,claim_gap,marketing-claim-vs-reality
+No real beach access — just a rocky shore you couldn't use.,aspect,beach,-1,,
+You can't beat the location — everything was a short stroll away.,aspect,location,1,,
+"Right in the heart of the city, so easy to get everywhere on foot.",aspect,location,1,,
+"Perfect central location, walking distance to all the main sights.",aspect,location,1,,
+"The location was far from everything and required long, expensive taxi rides.",aspect,location,-1,,
+Felt quite isolated — nothing within walking distance.,aspect,location,-1,,
+"Great bars and clubs right around the corner, perfect for a night out.",aspect,nightlife,1,,
+Buzzing area after dark with plenty of lively spots within walking distance.,aspect,nightlife,1,,
+"The rooftop bar was packed and fun, and the nightlife nearby was excellent.",aspect,nightlife,1,,
+Don't come here for nightlife — everything shuts early and it's sleepy.,aspect,nightlife,-1,,
+Dead quiet at night with nothing to do in the area.,aspect,nightlife,-1,,
+On-site restaurant was a highlight — beautifully prepared local dishes.,aspect,food,1,,
+The breakfast spread was extensive and genuinely delicious.,aspect,food,1,,
+Outstanding dining; we never felt the need to eat elsewhere.,aspect,food,1,,
+The restaurant was disappointing and the menu was very limited.,aspect,food,-1,,
+Breakfast was overpriced at $45 and surprisingly basic.,aspect,food,-1,,
+"Soundproofing was superb, not a peep from the street.",aspect,quiet,1,,
+Slept beautifully — very quiet despite being central.,aspect,quiet,1,,
+Room was wonderfully peaceful and the blackout curtains were perfect.,aspect,quiet,1,,
+Room was noisy due to nearby construction and thin walls.,aspect,quiet,-1,,
+Constant street noise made it hard to sleep.,aspect,quiet,-1,,
+Plenty for children to do and the family suite had loads of space.,aspect,family,1,,
+The kids loved the pool and the staff were wonderful with our toddler.,aspect,family,1,,
+"Fantastic for families — connecting rooms, a kids' club, and high chairs at breakfast.",aspect,family,1,,
+Cramped rooms and nothing for the little ones to do.,aspect,family,-1,,
+Not great for kids — no facilities and the staff seemed annoyed by children.,aspect,family,-1,,
+"Quiet, safe neighborhood — I never once felt uncomfortable coming back late.",aspect,safety,1,,
+"As a solo traveler I felt very secure here, both in the hotel and the surrounding streets.",aspect,safety,1,,
+Felt completely safe walking back alone at night; the area is well-lit and security was attentive.,aspect,safety,1,,
+The neighborhood felt sketchy after dark and I didn't feel safe coming back alone.,aspect,safety,-1,,
+Poorly lit surroundings made me uneasy walking back at night.,aspect,safety,-1,,
