@@ -4,25 +4,36 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prism-engine"
-version = "0.1.0"
-description = "PRISM — Personalized Review Intelligence with Statistical Meaning. Phase P1: data foundation and forensic oracle."
+version = "0.6.0"
+description = "PRISM — Personalized Review Intelligence with Statistical Meaning. Phases P1–P7: data foundation, forensic oracle, evidence store, general classifier, credibility layer, belief engine, profile parser, decision engine, and the verified narrative layer."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Proprietary" }
 dependencies = [
     "pandas>=2.0,<3.0",
     "numpy>=1.24,<3.0",
-    "pyarrow>=14.0",
+    "pyarrow>=14.0,<30.0",
+    "scipy>=1.11,<2.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.4"]
+dev = ["pytest>=7.4,<10.0"]
+# Phase P3 general classifier. Kept optional so the P1/P2 install stays lean and
+# torch-free; only scripts/04_train_eval.py and the "model" backend need these.
+classifier = [
+    "sentence-transformers>=5,<6",
+    "matplotlib>=3.7,<4.0",  # confusion-matrix figure only (degrades gracefully if absent)
+]
+# Phase P8 UI. Presentation layer only; reads P1-P7 artifacts, computes nothing.
+ui = [
+    "streamlit>=1.59,<2.0",
+]
 
 [tool.setuptools]
 packages = ["prism"]
 
 [tool.setuptools.package-data]
-prism = ["resources/*.csv"]
+prism = ["resources/*.csv", "resources/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

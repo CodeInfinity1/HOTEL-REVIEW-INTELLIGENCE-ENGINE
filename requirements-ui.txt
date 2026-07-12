@@ -1,0 +1,4 @@
+# PRISM Phase P8 — Streamlit UI. Presentation layer only, no new business logic.
+# Altair ships as a transitive dependency of streamlit (no separate pin needed).
+-r requirements.txt
+streamlit>=1.59,<2.0
