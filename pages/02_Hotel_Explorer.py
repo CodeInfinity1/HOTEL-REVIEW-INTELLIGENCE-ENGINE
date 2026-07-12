@@ -112,7 +112,7 @@ with tabs[3]:
         for card in hotel_narratives:
             confidence = None
             if appendix is not None:
-                confidence = appendix.get(card["profile_id"], {}).get("hotels", {}).get(hotel_id, {}).get("confidence")
+                confidence = data.appendix_entry(appendix, card["profile_id"], hotel_id).get("confidence")
             narrative_card(card, confidence=confidence)
 
 with tabs[4]:

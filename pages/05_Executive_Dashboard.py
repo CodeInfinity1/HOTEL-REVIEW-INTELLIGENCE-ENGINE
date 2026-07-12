@@ -5,7 +5,9 @@ existing event/seasonality/trust-flag rows). No statistical test is re-run.
 """
 from __future__ import annotations
 
-import pandas as pd
+from collections import Counter
+from typing import Hashable
+
 import streamlit as st
 
 from components import data
@@ -93,7 +95,14 @@ st.altair_chart(aspect_polarity_heatmap(heatmap_df), width="stretch")
 
 st.divider()
 st.subheader("Leaderboards")
-hotel_names = reviews.drop_duplicates("hotel_id").set_index("hotel_id")["hotel_name"]
+hotel_index = data.get_hotel_index() or {}
+
+
+def hotel_label(hid: Hashable) -> str:
+    # hotel_id is documented as `string` dtype (docs/interfaces.md) -- always
+    # a str at runtime, even where pandas types a groupby/Series index as the
+    # more general Hashable.
+    return hotel_index.get(str(hid), {}).get("hotel_name", str(hid))
 
 lb_tabs = st.tabs(["Most improving", "Most seasonal", "Highest credibility", "Most contradictions", "Lowest confidence"])
 
@@ -104,7 +113,7 @@ with lb_tabs[0]:
     if improving.empty:
         st.info("No hotels show a significant overall improvement.")
     for _, row in improving.head(10).iterrows():
-        st.markdown(f"- **{hotel_names.get(row['hotel_id'], row['hotel_id'])}** — {row['event_type']} at {row['at_month']} (Δ={row['magnitude']:+.3f})")
+        st.markdown(f"- **{hotel_label(row['hotel_id'])}** — {row['event_type']} at {row['at_month']} (Δ={row['magnitude']:+.3f})")
 
 with lb_tabs[1]:
     seasonal_overall = seasonality[(seasonality["aspect"] == ASPECT_OVERALL) & seasonality["significant"]]
@@ -112,7 +121,7 @@ with lb_tabs[1]:
     if spreads.empty:
         st.info("No hotels show significant overall seasonality.")
     for hotel_id, spread in spreads.head(10).items():
-        st.markdown(f"- **{hotel_names.get(hotel_id, hotel_id)}** — spread {spread:.3f}")
+        st.markdown(f"- **{hotel_label(hotel_id)}** — spread {spread:.3f}")
 
 with lb_tabs[2]:
     trustworthy = (
@@ -123,34 +132,36 @@ with lb_tabs[2]:
     if trustworthy.empty:
         st.info("No hotels are flagged clean.")
     for _, row in trustworthy.head(10).iterrows():
-        st.markdown(f"- **{hotel_names.get(row['hotel_id'], row['hotel_id'])}** — gap {row['rating_gap_signed']:+.3f}")
+        st.markdown(f"- **{hotel_label(row['hotel_id'])}** — gap {row['rating_gap_signed']:+.3f}")
 
 with lb_tabs[3]:
     if appendix is None:
         data.missing_artifact_warning("evidence_appendix")
     else:
-        contradiction_counts: dict[str, int] = {}
-        for profile_block in appendix.values():
-            for hotel_id, hotel_block in profile_block.get("hotels", {}).items():
-                contradiction_counts[hotel_id] = contradiction_counts.get(hotel_id, 0) + len(hotel_block.get("contradiction_notes", []))
-        top_contradictions = pd.Series(contradiction_counts, dtype="int64").sort_values(ascending=False)
-        if top_contradictions.empty or top_contradictions.iloc[0] == 0:
+        contradiction_counts = Counter(
+            hotel_id
+            for profile_block in appendix.values()
+            for hotel_id, hotel_block in profile_block.get("hotels", {}).items()
+            for _ in hotel_block.get("contradiction_notes", [])
+        )
+        top_contradictions = contradiction_counts.most_common(10)
+        if not top_contradictions:
             st.info("No contradictions recorded for any hotel.")
-        else:
-            for hotel_id, count in top_contradictions[top_contradictions > 0].head(10).items():
-                st.markdown(f"- **{hotel_names.get(hotel_id, hotel_id)}** — {count} contradiction note(s)")
+        for hotel_id, count in top_contradictions:
+            st.markdown(f"- **{hotel_label(hotel_id)}** — {count} contradiction note(s)")
 
 with lb_tabs[4]:
     if appendix is None:
         data.missing_artifact_warning("evidence_appendix")
     else:
-        low_confidence_counts: dict[str, int] = {}
-        for profile_block in appendix.values():
-            for hotel_id, hotel_block in profile_block.get("hotels", {}).items():
-                if hotel_block.get("confidence") == "low":
-                    low_confidence_counts[hotel_id] = low_confidence_counts.get(hotel_id, 0) + 1
-        lowest = pd.Series(low_confidence_counts, dtype="int64").sort_values(ascending=False)
-        if lowest.empty:
+        low_confidence_counts = Counter(
+            hotel_id
+            for profile_block in appendix.values()
+            for hotel_id, hotel_block in profile_block.get("hotels", {}).items()
+            if hotel_block.get("confidence") == "low"
+        )
+        lowest = low_confidence_counts.most_common(10)
+        if not lowest:
             st.info("No hotel was ever flagged low-confidence.")
-        for hotel_id, count in lowest.head(10).items():
-            st.markdown(f"- **{hotel_names.get(hotel_id, hotel_id)}** — flagged low-confidence {count}×")
+        for hotel_id, count in lowest:
+            st.markdown(f"- **{hotel_label(hotel_id)}** — flagged low-confidence {count}×")
