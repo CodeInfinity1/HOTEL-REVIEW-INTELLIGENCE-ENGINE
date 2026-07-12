@@ -456,14 +456,14 @@ this project's own "documentation always reflects implementation" rule
 rather than propagated forward. The **354** above is the actual
 `pytest --collect-only -q` total as of this phase, not carried arithmetic.
 
-Phase P8 adds `tests/test_ui_*.py` (53 tests: `test_ui_theme.py` 3,
-`test_ui_data.py` 18, `test_ui_metrics.py` 10, `test_ui_charts.py` 7,
+Phase P8 adds `tests/test_ui_*.py` (50 tests: `test_ui_theme.py` 3,
+`test_ui_data.py` 18, `test_ui_metrics.py` 7, `test_ui_charts.py` 7,
 `test_ui_tables.py` 6, `test_ui_cards.py` 4, `test_ui_smoke.py` 5) — pure
 unit tests for every `components/*.py` helper plus `streamlit.testing.v1.AppTest`
 smoke tests that run each of the 5 pages against the real committed
 artifacts and click through every tab, catching failures a Python-exception
 check alone can't (e.g. an empty chart from a wrong month selection raises
-nothing). New total: **430** (`pytest --collect-only`).
+nothing). New total: **427** (`pytest --collect-only`).
 
 ## Running the Streamlit UI
 

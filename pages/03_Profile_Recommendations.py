@@ -18,8 +18,11 @@ appendix = data.get_evidence_appendix()
 if profile_index is None:
     data.missing_artifact_warning("profiles_parsed")
     st.stop()
-if recommendations is None or appendix is None:
+if recommendations is None:
     data.missing_artifact_warning("recommendations")
+    st.stop()
+if appendix is None:
+    data.missing_artifact_warning("evidence_appendix")
     st.stop()
 
 recs_by_profile = {rec["profile_id"]: rec for rec in recommendations}
