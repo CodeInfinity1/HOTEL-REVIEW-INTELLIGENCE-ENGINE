@@ -82,7 +82,7 @@ with tabs[1]:
             ["aspect", "polarity", "review_date", "verified", "cred_weight", "sentence_text"]
         ].sort_values("review_date", ascending=False)
         with st.expander(f"Supporting evidence ({len(evidence_table)} rows)", expanded=False):
-            render_table(evidence_table, key="evidence_table")
+            render_table(evidence_table, key="evidence_table", search_columns=["aspect", "sentence_text"])
 
 with tabs[2]:
     beliefs = data.get_beliefs()

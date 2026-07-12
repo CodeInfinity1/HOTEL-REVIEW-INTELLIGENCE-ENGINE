@@ -32,18 +32,6 @@ def test_format_stars_handles_pandas_na():
     assert metrics.format_stars(pd.NA) == "—"
 
 
-def test_format_percent_handles_pandas_na():
-    assert metrics.format_percent(pd.NA) == "—"
-
-
-def test_format_percent_formats_one_decimal():
-    assert metrics.format_percent(0.792) == "79.2%"
-
-
-def test_format_percent_none_is_em_dash():
-    assert metrics.format_percent(None) == "—"
-
-
 def test_format_count_of_formats_collection_length():
     assert metrics.format_count_of([1, 2, 3]) == "3"
 

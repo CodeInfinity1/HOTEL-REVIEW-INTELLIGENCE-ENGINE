@@ -34,12 +34,20 @@ def paginate(df: pd.DataFrame, page: int, page_size: int) -> tuple[pd.DataFrame,
     return df.iloc[start : start + page_size], n_pages
 
 
-def render_table(df: pd.DataFrame, *, key: str, page_size: int = 20) -> None:
-    """A dataframe with sorting (native to st.dataframe) and pagination."""
-    total = len(df)
+def render_table(df: pd.DataFrame, *, key: str, page_size: int = 20, search_columns: list[str] | None = None) -> None:
+    """A dataframe with sorting (native to st.dataframe) and pagination.
+
+    `search_columns`, when given, adds a text search box that filters rows
+    (case-insensitive substring match) before pagination.
+    """
+    view = df
+    if search_columns:
+        query = st.text_input("Search", key=f"{key}_search", placeholder=f"Search {', '.join(search_columns)}…")
+        view = filter_by_search(df, search_columns, query)
+    total = len(view)
     n_pages = page_count(total, page_size)
     page = st.number_input("Page", min_value=1, max_value=n_pages, value=1, key=f"{key}_page") if n_pages > 1 else 1
-    page_df, _ = paginate(df, page, page_size)
+    page_df, _ = paginate(view, page, page_size)
     st.dataframe(page_df, width="stretch", hide_index=True, key=f"{key}_df")
     st.caption(f"{total:,} row{'s' if total != 1 else ''} · page {page}/{n_pages}")
 

@@ -26,13 +26,6 @@ def format_stars(mean: float | None) -> str:
     return f"{mean:.2f} ★"
 
 
-def format_percent(fraction: float | None) -> str:
-    """`0.792` -> `"79.2%"`; `None`/NaN/`pd.NA` -> `"—"`."""
-    if pd.isna(fraction):
-        return "—"
-    return f"{float(fraction) * 100:.1f}%"
-
-
 def metric_row(items: Sequence[tuple[str, str, str | None]]) -> None:
     """Render `items` (label, value, optional delta) as an equal-width row."""
     cols = st.columns(len(items))
