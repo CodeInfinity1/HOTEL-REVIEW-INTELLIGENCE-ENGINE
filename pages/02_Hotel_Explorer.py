@@ -20,7 +20,7 @@ configure_page("Hotel Explorer")
 st.title("Hotel Explorer")
 
 _hotel_index = data.get_hotel_index()
-if _hotel_index is None:
+if not _hotel_index:  # None (missing artifact) or {} (reviews.parquet has 0 rows)
     data.missing_artifact_warning("reviews")
     st.stop()
 # Rebind to a freshly, non-Optional-annotated name: mypy doesn't propagate an
@@ -149,7 +149,9 @@ with tabs[5]:
 
 with tabs[6]:
     events = data.get_events()
-    if hotel_reviews is None or events is None:
+    if hotel_reviews is None:
+        data.missing_artifact_warning("reviews")
+    elif events is None:
         data.missing_artifact_warning("events")
     else:
         monthly = hotel_reviews.dropna(subset=["year_month"]).groupby("year_month")["rating"].mean().reset_index()

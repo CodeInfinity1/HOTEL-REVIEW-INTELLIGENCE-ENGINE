@@ -154,3 +154,13 @@ def test_appendix_entry_missing_profile_or_hotel_returns_empty_dict():
     appendix = {"P01": {"hotels": {}, "exclusions": []}}
     assert data.appendix_entry(appendix, "P01", "H999") == {}
     assert data.appendix_entry(appendix, "P99", "H001") == {}
+
+
+def test_hotel_index_returns_none_on_schema_drift_instead_of_raising(monkeypatch):
+    """A reviews DataFrame missing an expected column (upstream schema drift)
+    must degrade to None, not raise -- found during the final review: every
+    other loader routes through _safe's try/except, but get_hotel_index's
+    column selection didn't."""
+    bad_reviews = pd.DataFrame({"hotel_id": ["H001"], "hotel_name": ["x"], "hotel_category": ["3-star"]})
+    monkeypatch.setattr(data, "get_reviews", lambda: bad_reviews)
+    assert data.get_hotel_index() is None

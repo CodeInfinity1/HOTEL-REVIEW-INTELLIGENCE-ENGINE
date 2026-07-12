@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prism-engine"
-version = "0.6.0"
-description = "PRISM — Personalized Review Intelligence with Statistical Meaning. Phases P1–P7: data foundation, forensic oracle, evidence store, general classifier, credibility layer, belief engine, profile parser, decision engine, and the verified narrative layer."
+version = "0.7.0"
+description = "PRISM — Personalized Review Intelligence with Statistical Meaning. Phases P1–P8: data foundation, forensic oracle, evidence store, general classifier, credibility layer, belief engine, profile parser, decision engine, the verified narrative layer, and the Streamlit UI."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Proprietary" }

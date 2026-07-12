@@ -167,7 +167,11 @@ def get_hotel_index() -> dict[str, dict[str, Any]] | None:
     if reviews is None:
         return None
     cols = ["hotel_id", "hotel_name", "hotel_category", "city"]
-    deduped = reviews[cols].drop_duplicates("hotel_id").set_index("hotel_id")
+    try:
+        deduped = reviews[cols].drop_duplicates("hotel_id").set_index("hotel_id")
+    except KeyError:
+        logger.exception("reviews.parquet is missing an expected column; treating the hotel index as unavailable.")
+        return None
     # hotel_id is documented as `string` dtype (docs/interfaces.md) -- always
     # a str at runtime; pandas-stubs types DataFrame.to_dict's keys as the
     # more general Hashable, hence the cast.
