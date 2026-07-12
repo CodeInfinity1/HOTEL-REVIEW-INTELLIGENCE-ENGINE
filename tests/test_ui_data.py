@@ -143,3 +143,14 @@ def test_latest_realized_month_skips_forecast_rows():
 def test_latest_realized_month_none_when_all_forecast():
     beliefs_df = pd.DataFrame({"year_month": ["2026-01"], "post_mean": [None]})
     assert data.latest_realized_month(beliefs_df) is None
+
+
+def test_appendix_entry_returns_the_nested_hotel_block():
+    appendix = {"P01": {"hotels": {"H001": {"confidence": "high"}}, "exclusions": []}}
+    assert data.appendix_entry(appendix, "P01", "H001") == {"confidence": "high"}
+
+
+def test_appendix_entry_missing_profile_or_hotel_returns_empty_dict():
+    appendix = {"P01": {"hotels": {}, "exclusions": []}}
+    assert data.appendix_entry(appendix, "P01", "H999") == {}
+    assert data.appendix_entry(appendix, "P99", "H001") == {}

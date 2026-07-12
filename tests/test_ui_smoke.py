@@ -28,3 +28,15 @@ def test_hotel_explorer_page_loads_without_exception():
     for tab in at.tabs:
         tab.run()
         assert not at.exception
+
+
+def test_profile_recommendations_page_loads_without_exception():
+    at = AppTest.from_file(str(_PAGES_DIR / "03_Profile_Recommendations.py"), default_timeout=30)
+    at.run()
+    assert not at.exception
+
+
+def test_narrative_cards_page_loads_without_exception():
+    at = AppTest.from_file(str(_PAGES_DIR / "04_Narrative_Cards.py"), default_timeout=30)
+    at.run()
+    assert not at.exception

@@ -12,3 +12,9 @@ def test_confidence_color_known_levels():
 
 def test_confidence_color_unknown_level_falls_back_to_neutral():
     assert theme.confidence_color("unknown") == theme.COLOR_NEUTRAL
+
+
+def test_confidence_badge_html_includes_color_and_title_cased_label():
+    badge = theme.confidence_badge_html("high")
+    assert theme.COLOR_POSITIVE in badge
+    assert "High" in badge

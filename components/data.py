@@ -82,6 +82,14 @@ def _safe_json(path: Path) -> Any | None:
     return _safe(path, lambda: json.loads(path.read_text()))
 
 
+def appendix_entry(appendix: dict[str, Any], profile_id: str, hotel_id: str) -> dict[str, Any]:
+    """`evidence_appendix.json[profile_id]["hotels"][hotel_id]`, or `{}` if
+    either key is absent -- the one shared way every page walks this nested
+    structure instead of each hand-rolling the same `.get().get().get()` chain.
+    """
+    return appendix.get(profile_id, {}).get("hotels", {}).get(hotel_id, {})
+
+
 def latest_realized_month(beliefs_df: pd.DataFrame) -> str | None:
     """The most recent `year_month` in `beliefs_df` that has a real posterior.
 

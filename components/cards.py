@@ -10,12 +10,23 @@ from typing import Any
 
 import streamlit as st
 
-from components.theme import confidence_color
+from components.theme import confidence_badge_html
 
 
 def verification_badge(verified: bool) -> str:
     """A small markdown badge for a narrative card's citation-verifier result."""
     return "✅ Verified" if verified else "⚠️ Unverified"
+
+
+def top_strengths(fit_components: dict[str, float], n: int = 3) -> list[tuple[str, float]]:
+    """The `n` largest *positive* `fit_components` entries, descending.
+
+    `fit_components[aspect] = weight * (post_mean - DECISION_LAMBDA * ci_width)`
+    can be negative (docs/interfaces.md); a negative entry is a weak
+    contribution, not a "strength", so it's excluded rather than labeled one.
+    """
+    positive = [item for item in fit_components.items() if item[1] > 0]
+    return sorted(positive, key=lambda kv: kv[1], reverse=True)[:n]
 
 
 def recommendation_card(
@@ -35,15 +46,10 @@ def recommendation_card(
         st.markdown(f"#### #{rank} · {hotel_name}")
         cols = st.columns(2)
         cols[0].metric("Utility score", f"{score:.3f}")
-        cols[1].markdown(
-            f"**Confidence:** "
-            f"<span style='color:{confidence_color(confidence)}'>●</span> {confidence.title()}",
-            unsafe_allow_html=True,
-        )
-        fit = appendix_entry.get("fit_components", {})
-        if fit:
-            strengths = sorted(fit.items(), key=lambda kv: kv[1], reverse=True)
-            st.caption("Strengths: " + ", ".join(f"{aspect} ({value:+.2f})" for aspect, value in strengths[:3]))
+        cols[1].markdown(f"**Confidence:** {confidence_badge_html(confidence)}", unsafe_allow_html=True)
+        strengths = top_strengths(appendix_entry.get("fit_components", {}))
+        if strengths:
+            st.caption("Strengths: " + ", ".join(f"{aspect} ({value:+.2f})" for aspect, value in strengths))
         conditions = appendix_entry.get("conditions", [])
         for condition in conditions:
             st.info(condition, icon="ℹ️")
@@ -68,9 +74,7 @@ def narrative_card(card: dict[str, Any], confidence: str | None = None) -> None:
         st.write(card.get("text", ""))
         badge_line = f"{verification_badge(card.get('verified', False))} · generator: {card.get('generator', '—')}"
         if confidence is not None:
-            badge_line += (
-                f" · <span style='color:{confidence_color(confidence)}'>●</span> {confidence.title()} confidence"
-            )
+            badge_line += f" · {confidence_badge_html(confidence)} confidence"
         st.markdown(badge_line, unsafe_allow_html=True)
         with st.expander("Claims and citations"):
             for claim in card.get("claims", []):

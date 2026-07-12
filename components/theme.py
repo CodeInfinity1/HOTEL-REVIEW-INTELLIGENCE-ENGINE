@@ -48,3 +48,8 @@ def configure_page(title: str, icon: str = APP_ICON) -> None:
 def confidence_color(level: str) -> str:
     """Map a confidence badge ('high'/'medium'/'low') to a display color."""
     return _CONFIDENCE_COLORS.get(level, COLOR_NEUTRAL)
+
+
+def confidence_badge_html(confidence: str) -> str:
+    """A color-coded confidence dot + label, for `st.markdown(..., unsafe_allow_html=True)`."""
+    return f"<span style='color:{confidence_color(confidence)}'>●</span> {confidence.title()}"
