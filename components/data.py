@@ -82,6 +82,21 @@ def _safe_json(path: Path) -> Any | None:
     return _safe(path, lambda: json.loads(path.read_text()))
 
 
+def latest_realized_month(beliefs_df: pd.DataFrame) -> str | None:
+    """The most recent `year_month` in `beliefs_df` that has a real posterior.
+
+    beliefs.parquet appends up to 3 forecast rows past the real grid
+    (NaN post_mean/ci_low/ci_high, only forecast_mean/low/high populated) --
+    a plain `beliefs_df["year_month"].max()` picks one of those forecast
+    months instead of the latest month with an actual belief. None if
+    `beliefs_df` has no realized (non-forecast) row at all.
+    """
+    realized = beliefs_df.dropna(subset=["post_mean"])
+    if realized.empty:
+        return None
+    return str(realized["year_month"].max())
+
+
 @st.cache_data(show_spinner="Loading reviews…")
 def get_reviews() -> pd.DataFrame | None:
     return _safe(config.REVIEWS_PARQUET_PATH, load_reviews)

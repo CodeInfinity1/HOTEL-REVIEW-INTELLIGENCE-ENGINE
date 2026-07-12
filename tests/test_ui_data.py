@@ -124,3 +124,22 @@ def test_malformed_artifact_returns_none_instead_of_raising(monkeypatch, tmp_pat
     bad_json.write_text("{not valid json")
     monkeypatch.setattr(config, "EVIDENCE_APPENDIX_JSON_PATH", bad_json)
     assert data.get_evidence_appendix() is None
+
+
+def test_latest_realized_month_skips_forecast_rows():
+    """A plain `.max()` on year_month would pick a forecast row (NaN
+    post_mean) instead of the latest month with a real posterior -- the
+    exact bug this regression test catches (found via manual verification
+    against the real corpus during Hotel Explorer's review)."""
+    beliefs_df = pd.DataFrame(
+        {
+            "year_month": ["2025-11", "2025-12", "2026-01", "2026-02"],
+            "post_mean": [0.6, 0.65, None, None],
+        }
+    )
+    assert data.latest_realized_month(beliefs_df) == "2025-12"
+
+
+def test_latest_realized_month_none_when_all_forecast():
+    beliefs_df = pd.DataFrame({"year_month": ["2026-01"], "post_mean": [None]})
+    assert data.latest_realized_month(beliefs_df) is None

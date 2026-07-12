@@ -16,3 +16,15 @@ def test_home_page_loads_without_exception():
     at.run()
     assert not at.exception
     assert len(at.title) >= 1
+
+
+def test_hotel_explorer_page_loads_without_exception():
+    at = AppTest.from_file(str(_PAGES_DIR / "02_Hotel_Explorer.py"), default_timeout=30)
+    at.run()
+    assert not at.exception
+    # Click through every tab -- each has a distinct render path (Beliefs'
+    # forecast-row handling caught a real bug during review that a
+    # single-tab smoke test would have missed).
+    for tab in at.tabs:
+        tab.run()
+        assert not at.exception
