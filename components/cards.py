@@ -43,7 +43,7 @@ def recommendation_card(
         fit = appendix_entry.get("fit_components", {})
         if fit:
             strengths = sorted(fit.items(), key=lambda kv: kv[1], reverse=True)
-            st.caption("Strengths: " + ", ".join(f"{aspect} (+{value:.2f})" for aspect, value in strengths[:3]))
+            st.caption("Strengths: " + ", ".join(f"{aspect} ({value:+.2f})" for aspect, value in strengths[:3]))
         conditions = appendix_entry.get("conditions", [])
         for condition in conditions:
             st.info(condition, icon="ℹ️")
@@ -74,6 +74,7 @@ def narrative_card(card: dict[str, Any], confidence: str | None = None) -> None:
         st.markdown(badge_line, unsafe_allow_html=True)
         with st.expander("Claims and citations"):
             for claim in card.get("claims", []):
-                polarity = "positive" if claim.get("polarity", 0) > 0 else "negative"
+                # Matches prism.narrative.build_claim_prompt's own >= 0 boundary.
+                polarity = "positive" if claim.get("polarity", 0) >= 0 else "negative"
                 st.markdown(f"- **{claim['aspect']}** ({polarity}, {claim.get('generator', '—')}): {claim['text']}")
                 st.caption("Cited evidence: " + ", ".join(claim.get("evidence_ids", [])))

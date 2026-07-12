@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from prism.config import CONFIDENCE_HIGH, CONFIDENCE_LOW, CONFIDENCE_MEDIUM
+
 APP_TITLE = "PRISM — Hotel Review Intelligence Engine"
 APP_ICON = "🏨"
 
@@ -17,9 +19,9 @@ COLOR_NEGATIVE = "#DC2626"
 COLOR_NEUTRAL = "#6B7280"
 
 _CONFIDENCE_COLORS = {
-    "high": COLOR_POSITIVE,
-    "medium": COLOR_WARNING,
-    "low": COLOR_NEGATIVE,
+    CONFIDENCE_HIGH: COLOR_POSITIVE,
+    CONFIDENCE_MEDIUM: COLOR_WARNING,
+    CONFIDENCE_LOW: COLOR_NEGATIVE,
 }
 
 _CSS = """

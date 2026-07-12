@@ -12,7 +12,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, TypeVar, cast
 
 import pandas as pd
 import streamlit as st
@@ -22,8 +22,11 @@ from prism.beliefs import load_beliefs, load_events, load_seasonality
 from prism.credibility import load_trust_flags
 from prism.data_io import load_reviews
 from prism.evidence import load_evidence
+from prism.logging_utils import get_logger
 from prism.narrative import load_narratives
 from prism.profiles import PreferenceSpec, load_profiles_parsed
+
+logger = get_logger(__name__)
 
 T = TypeVar("T")
 
@@ -49,16 +52,34 @@ def artifact_hint(name: str) -> str:
     return _ARTIFACT_HINTS.get(name, "the corresponding pipeline stage script")
 
 
+def missing_artifact_warning(name: str) -> None:
+    """The one, shared way every page reports a missing artifact.
+
+    Centralizing this (instead of each page hand-writing its own st.warning)
+    keeps the message consistent across pages and guarantees every loader's
+    None case is actually surfaced, not silently degraded to a dash.
+    """
+    label = name.replace("_", " ")
+    st.warning(f"No {label} data found. Run `{artifact_hint(name)}` to generate this artifact.")
+
+
 def _safe(path: Path, loader: Callable[[], T]) -> T | None:
+    """Missing file -> None. A present-but-unreadable file (mid-write from a
+    concurrently running pipeline stage, a schema-drifted JSON payload) also
+    -> None rather than a page-crashing exception -- this UI's "never crash
+    on a bad artifact" contract, not just a missing one.
+    """
     if not path.exists():
         return None
-    return loader()
+    try:
+        return loader()
+    except Exception:
+        logger.exception("Failed to load artifact at %s; treating as unavailable.", path)
+        return None
 
 
 def _safe_json(path: Path) -> Any | None:
-    if not path.exists():
-        return None
-    return json.loads(path.read_text())
+    return _safe(path, lambda: json.loads(path.read_text()))
 
 
 @st.cache_data(show_spinner="Loading reviews…")
@@ -124,7 +145,10 @@ def get_hotel_index() -> dict[str, dict[str, Any]] | None:
         return None
     cols = ["hotel_id", "hotel_name", "hotel_category", "city"]
     deduped = reviews[cols].drop_duplicates("hotel_id").set_index("hotel_id")
-    return deduped.to_dict(orient="index")
+    # hotel_id is documented as `string` dtype (docs/interfaces.md) -- always
+    # a str at runtime; pandas-stubs types DataFrame.to_dict's keys as the
+    # more general Hashable, hence the cast.
+    return cast(dict[str, dict[str, Any]], deduped.to_dict(orient="index"))
 
 
 @st.cache_resource(show_spinner="Indexing profiles…")
@@ -145,7 +169,10 @@ def get_repo_stats() -> dict[str, Any]:
     effect of loading a page.
     """
     pyproject = config.PROJECT_ROOT / "pyproject.toml"
-    version = tomllib.loads(pyproject.read_text())["project"]["version"] if pyproject.exists() else "unknown"
+    try:
+        version = tomllib.loads(pyproject.read_text())["project"]["version"]
+    except FileNotFoundError:
+        version = "unknown"
     test_count = 0
     tests_dir = config.PROJECT_ROOT / "tests"
     if tests_dir.exists():

@@ -113,3 +113,14 @@ def test_repo_stats_reads_version_and_counts_tests():
     stats = data.get_repo_stats()
     assert isinstance(stats["version"], str) and stats["version"]
     assert isinstance(stats["test_count"], int) and stats["test_count"] > 0
+
+
+def test_missing_artifact_warning_does_not_raise():
+    data.missing_artifact_warning("reviews")  # bare-mode Streamlit call; must not raise
+
+
+def test_malformed_artifact_returns_none_instead_of_raising(monkeypatch, tmp_path):
+    bad_json = tmp_path / "evidence_appendix.json"
+    bad_json.write_text("{not valid json")
+    monkeypatch.setattr(config, "EVIDENCE_APPENDIX_JSON_PATH", bad_json)
+    assert data.get_evidence_appendix() is None

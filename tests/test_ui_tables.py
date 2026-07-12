@@ -20,6 +20,11 @@ def test_filter_by_search_empty_query_returns_everything():
     assert len(result) == 2
 
 
+def test_page_count_ceils_and_floors_at_one():
+    assert tables.page_count(25, 10) == 3
+    assert tables.page_count(0, 10) == 1
+
+
 def test_paginate_returns_requested_slice_and_page_count():
     df = pd.DataFrame({"x": range(25)})
     page_df, n_pages = tables.paginate(df, page=2, page_size=10)

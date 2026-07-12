@@ -6,7 +6,7 @@ from pathlib import Path
 import streamlit as st
 
 from components import data
-from components.metrics import format_count, metric_row
+from components.metrics import format_count, format_count_of, metric_row
 from components.theme import configure_page
 
 configure_page("Home")
@@ -31,9 +31,19 @@ profiles = data.get_profiles_parsed()
 recommendations = data.get_recommendations()
 narratives = data.get_narratives()
 
-if reviews is None:
-    st.warning(f"Reviews not found. Run `{data.artifact_hint('reviews')}` to generate this artifact.")
-else:
+_artifacts = {
+    "reviews": reviews,
+    "evidence": evidence,
+    "beliefs": beliefs,
+    "profiles_parsed": profiles,
+    "recommendations": recommendations,
+    "narratives": narratives,
+}
+for artifact_name, value in _artifacts.items():
+    if value is None:
+        data.missing_artifact_warning(artifact_name)
+
+if reviews is not None:
     metric_row(
         [
             ("Hotels", format_count(reviews["hotel_id"].nunique()), None),
@@ -44,11 +54,11 @@ else:
 
 metric_row(
     [
-        ("Evidence rows", format_count(len(evidence)) if evidence is not None else "—", None),
-        ("Belief series rows", format_count(len(beliefs)) if beliefs is not None else "—", None),
-        ("Profiles", format_count(len(profiles)) if profiles is not None else "—", None),
-        ("Recommendations", format_count(len(recommendations)) if recommendations is not None else "—", None),
-        ("Narrative cards", format_count(len(narratives)) if narratives is not None else "—", None),
+        ("Evidence rows", format_count_of(evidence), None),
+        ("Belief series rows", format_count_of(beliefs), None),
+        ("Profiles", format_count_of(profiles), None),
+        ("Recommendations", format_count_of(recommendations), None),
+        ("Narrative cards", format_count_of(narratives), None),
     ]
 )
 
