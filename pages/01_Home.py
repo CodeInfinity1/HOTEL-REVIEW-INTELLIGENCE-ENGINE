@@ -11,7 +11,7 @@ from components.theme import configure_page
 
 configure_page("Home")
 
-st.title("🏨 PRISM — Hotel Review Intelligence Engine")
+st.title("PRISM — Hotel Review Intelligence Engine")
 st.caption(
     "Personalized Review Intelligence with Statistical Meaning — a live, "
     "credibility-weighted belief per hotel, not a single star rating."
@@ -19,7 +19,7 @@ st.caption(
 
 pipeline_png = Path(__file__).resolve().parent.parent / "assets" / "pipeline.png"
 if pipeline_png.exists():
-    st.image(str(pipeline_png), caption="P1 → P7 batch pipeline, P8 (this UI) renders the result", width="stretch")
+    st.image(str(pipeline_png), caption="End-to-end pipeline: data ingestion through the interactive UI you're viewing now", width="stretch")
 
 st.divider()
 st.subheader("Dataset statistics")
@@ -62,26 +62,16 @@ metric_row(
     ]
 )
 
-st.divider()
-st.subheader("Completed phases")
 trust_flags = data.get_trust_flags()
 classifier_metrics = data.get_classifier_metrics()
-phases = [
-    ("P1", "Data Foundation & Forensic Oracle", reviews is not None),
-    ("P2", "Evidence Layer & Evidence Store", evidence is not None),
-    ("P3", "General Classifier & Eval Harness", classifier_metrics is not None),
-    ("P4", "Credibility Layer", trust_flags is not None),
-    ("P5", "Belief Engine", beliefs is not None),
-    ("P6", "Personalization & Decision Engine", recommendations is not None),
-    ("P7", "Narrative Layer & Citation Verifier", narratives is not None),
-]
-for code, name, ready in phases:
-    st.markdown(f"{'✅' if ready else '⏳'} **{code}** — {name}")
+pipeline_ready = all(
+    artifact is not None
+    for artifact in (reviews, evidence, classifier_metrics, trust_flags, beliefs, recommendations, narratives)
+)
 
 repo_stats = data.get_repo_stats()
 with st.sidebar:
     st.markdown("### Repository status")
-    st.markdown("\n".join(f"{'✔' if ready else '○'} {code}" for code, _, ready in phases))
-    st.metric("Pipeline ready", "Yes" if all(ready for *_, ready in phases) else "Partial")
+    st.metric("Pipeline ready", "Yes" if pipeline_ready else "Partial")
     st.metric("Test count", format_count(repo_stats["test_count"]))
     st.metric("Repository version", repo_stats["version"])
