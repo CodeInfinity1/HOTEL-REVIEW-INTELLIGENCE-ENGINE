@@ -40,3 +40,12 @@ def test_narrative_cards_page_loads_without_exception():
     at = AppTest.from_file(str(_PAGES_DIR / "04_Narrative_Cards.py"), default_timeout=30)
     at.run()
     assert not at.exception
+
+
+def test_executive_dashboard_page_loads_without_exception():
+    at = AppTest.from_file(str(_PAGES_DIR / "05_Executive_Dashboard.py"), default_timeout=30)
+    at.run()
+    assert not at.exception
+    for tab in at.tabs:
+        tab.run()
+        assert not at.exception
