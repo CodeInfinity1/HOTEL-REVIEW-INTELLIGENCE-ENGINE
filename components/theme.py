@@ -10,7 +10,7 @@ import streamlit as st
 from prism.config import CONFIDENCE_HIGH, CONFIDENCE_LOW, CONFIDENCE_MEDIUM
 
 APP_TITLE = "PRISM — Hotel Review Intelligence Engine"
-APP_ICON = "🏨"
+APP_ICON = None
 
 COLOR_PRIMARY = "#2563EB"
 COLOR_POSITIVE = "#16A34A"
@@ -39,7 +39,7 @@ div[data-testid="stExpander"] details summary p {
 """
 
 
-def configure_page(title: str, icon: str = APP_ICON) -> None:
+def configure_page(title: str, icon: str | None = APP_ICON) -> None:
     """Set page metadata + inject the shared CSS. Call first, once per page."""
     st.set_page_config(page_title=f"{title} · PRISM", page_icon=icon, layout="wide")
     st.markdown(_CSS, unsafe_allow_html=True)
@@ -51,5 +51,5 @@ def confidence_color(level: str) -> str:
 
 
 def confidence_badge_html(confidence: str) -> str:
-    """A color-coded confidence dot + label, for `st.markdown(..., unsafe_allow_html=True)`."""
-    return f"<span style='color:{confidence_color(confidence)}'>●</span> {confidence.title()}"
+    """A color-coded confidence label, for `st.markdown(..., unsafe_allow_html=True)`."""
+    return f"<span style='color:{confidence_color(confidence)}; font-weight:600'>{confidence.title()}</span>"

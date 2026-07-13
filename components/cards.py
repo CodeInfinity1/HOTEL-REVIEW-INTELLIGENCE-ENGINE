@@ -15,7 +15,7 @@ from components.theme import confidence_badge_html
 
 def verification_badge(verified: bool) -> str:
     """A small markdown badge for a narrative card's citation-verifier result."""
-    return "✅ Verified" if verified else "⚠️ Unverified"
+    return "Verified" if verified else "Unverified"
 
 
 def top_strengths(fit_components: dict[str, float], n: int = 3) -> list[tuple[str, float]]:
@@ -52,7 +52,7 @@ def recommendation_card(
             st.caption("Strengths: " + ", ".join(f"{aspect} ({value:+.2f})" for aspect, value in strengths))
         conditions = appendix_entry.get("conditions", [])
         for condition in conditions:
-            st.info(condition, icon="ℹ️")
+            st.info(condition)
         if narrative is not None:
             st.write(narrative.get("text", ""))
         with st.expander("Evidence appendix"):

@@ -125,7 +125,7 @@ with tabs[4]:
             st.info("No credibility row for this hotel.")
         else:
             flag = row.iloc[0]
-            badge = {"inflated": "🔺 Inflated", "deflated": "🔻 Deflated", "clean": "✅ Clean"}[flag["flag"]]
+            badge = {"inflated": "Inflated", "deflated": "Deflated", "clean": "Clean"}[flag["flag"]]
             metric_row(
                 [
                     ("Trust flag", badge, None),
@@ -158,5 +158,4 @@ with tabs[6]:
         st.altair_chart(monthly_line_chart(monthly, y_field="rating", y_title="Mean rating", y_domain=[1, 5]), width="stretch")
         hotel_events = events[(events["hotel_id"] == hotel_id) & (events["aspect"] == ASPECT_OVERALL)]
         for _, event in hotel_events.iterrows():
-            arrow = "📈" if event["direction"] == "up" else "📉"
-            st.caption(f"{arrow} {event['event_type']} at {event['at_month']} (p={event['p_value']:.3f})")
+            st.caption(f"{event['event_type']} ({event['direction']}) at {event['at_month']} (p={event['p_value']:.3f})")

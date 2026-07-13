@@ -20,10 +20,10 @@ def format_count_of(seq: Sized | None) -> str:
 
 
 def format_stars(mean: float | None) -> str:
-    """`4.3678` -> `"4.37 ★"`; `None`/NaN/`pd.NA` -> `"—"`."""
+    """`4.3678` -> `"4.37 / 5"`; `None`/NaN/`pd.NA` -> `"—"`."""
     if pd.isna(mean):
         return "—"
-    return f"{mean:.2f} ★"
+    return f"{mean:.2f} / 5"
 
 
 def metric_row(items: Sequence[tuple[str, str, str | None]]) -> None:

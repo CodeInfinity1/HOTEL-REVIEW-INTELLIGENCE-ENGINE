@@ -16,8 +16,8 @@ def test_format_count_none_is_em_dash():
     assert metrics.format_count(None) == "—"
 
 
-def test_format_stars_formats_two_decimals_with_symbol():
-    assert metrics.format_stars(4.3678) == "4.37 ★"
+def test_format_stars_formats_two_decimals_out_of_five():
+    assert metrics.format_stars(4.3678) == "4.37 / 5"
 
 
 def test_format_stars_handles_none_and_nan():
