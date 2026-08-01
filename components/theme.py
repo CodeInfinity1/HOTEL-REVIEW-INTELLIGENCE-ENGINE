@@ -1,8 +1,4 @@
-"""Shared page chrome: st.set_page_config, color tokens, minimal CSS.
-
-Every page calls `configure_page(...)` as its first Streamlit call (Streamlit
-requires set_page_config to run first, once per page script).
-"""
+"""Shared page chrome: st.set_page_config, color tokens, minimal CSS."""
 from __future__ import annotations
 
 import streamlit as st

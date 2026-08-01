@@ -1,9 +1,4 @@
-"""PRISM Phase P8 UI entry point.
-
-Streamlit auto-discovers `pages/` next to this file for navigation (native
-multipage support -- no custom router). This script only exists so
-`streamlit run app.py` has an entry that lands the user on Home.
-"""
+"""PRISM UI entry point. Redirects to the Home page."""
 from __future__ import annotations
 
 import streamlit as st

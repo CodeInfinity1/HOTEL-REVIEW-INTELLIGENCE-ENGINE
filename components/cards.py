@@ -1,9 +1,4 @@
-"""Card renderers for the Recommendations and Narrative Cards pages.
-
-Every field displayed here already exists on `outputs/recommendations.json`,
-`outputs/evidence_appendix.json`, or `data/cache/narratives.json` -- these
-functions only lay the fields out, never derive a new one.
-"""
+"""Card renderers for the Recommendations and Narrative Cards pages."""
 from __future__ import annotations
 
 from typing import Any
@@ -19,12 +14,7 @@ def verification_badge(verified: bool) -> str:
 
 
 def top_strengths(fit_components: dict[str, float], n: int = 3) -> list[tuple[str, float]]:
-    """The `n` largest *positive* `fit_components` entries, descending.
-
-    `fit_components[aspect] = weight * (post_mean - DECISION_LAMBDA * ci_width)`
-    can be negative (docs/interfaces.md); a negative entry is a weak
-    contribution, not a "strength", so it's excluded rather than labeled one.
-    """
+    """The `n` largest *positive* `fit_components` entries, descending."""
     positive = [item for item in fit_components.items() if item[1] > 0]
     return sorted(positive, key=lambda kv: kv[1], reverse=True)[:n]
 
@@ -36,11 +26,7 @@ def recommendation_card(
     appendix_entry: dict[str, Any],
     narrative: dict[str, Any] | None,
 ) -> None:
-    """One profile's ranked hotel: score, confidence, strengths, conditions,
-    narrative, and an expandable evidence appendix. `rank`/`score`/`hotel_name`
-    come from `recommendations.json`; everything else from `appendix_entry`
-    (that profile's `evidence_appendix.json` block for this hotel).
-    """
+    """One profile's ranked hotel: score, confidence, strengths, conditions, narrative, and an expandable evidence appendix."""
     confidence = appendix_entry.get("confidence", "low")
     with st.container(border=True):
         st.markdown(f"#### #{rank} · {hotel_name}")
@@ -63,12 +49,7 @@ def recommendation_card(
 
 
 def narrative_card(card: dict[str, Any], confidence: str | None = None) -> None:
-    """One narrative card: text, citations, verification badge, per-claim detail.
-
-    `confidence` is looked up by the caller from `evidence_appendix.json`
-    (keyed by profile_id/hotel_id) -- narrative cards themselves carry no
-    confidence field, so this stays optional rather than fabricated.
-    """
+    """One narrative card: text, citations, verification badge, per-claim detail."""
     with st.container(border=True):
         st.markdown(f"#### {card['hotel_name']} · {card['profile_id']}")
         st.write(card.get("text", ""))
@@ -78,7 +59,6 @@ def narrative_card(card: dict[str, Any], confidence: str | None = None) -> None:
         st.markdown(badge_line, unsafe_allow_html=True)
         with st.expander("Claims and citations"):
             for claim in card.get("claims", []):
-                # Matches prism.narrative.build_claim_prompt's own >= 0 boundary.
                 polarity = "positive" if claim.get("polarity", 0) >= 0 else "negative"
                 st.markdown(f"- **{claim['aspect']}** ({polarity}, {claim.get('generator', '—')}): {claim['text']}")
                 st.caption("Cited evidence: " + ", ".join(claim.get("evidence_ids", [])))

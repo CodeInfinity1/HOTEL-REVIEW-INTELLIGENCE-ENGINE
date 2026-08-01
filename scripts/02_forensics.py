@@ -1,23 +1,5 @@
-#!/usr/bin/env python3
-"""Stage 02 — Forensics: validate oracle coverage and audit rating consistency.
-
-Consumes the normalized reviews (stage 01) and the canonical oracle, then:
-  * verifies the oracle covers 100% of corpus sentences,
-  * audits the aspect-polarity-sum -> rating relationship,
-  * writes a Markdown audit note and a JSON sibling to evaluation/reports/,
-  * optionally emits the sentence-frequency inventory for human review.
-
-Usage:
-    python scripts/02_forensics.py [--reviews PATH] [--oracle PATH]
-                                   [--report-md PATH] [--report-json PATH]
-                                   [--emit-inventory] [--allow-partial]
-                                   [--log-level LEVEL]
-
-Exit codes:
-    0  success and oracle fully covers the corpus
-    1  coverage incomplete (unless --allow-partial) or contradictions found
-    2  input/IO error (missing reviews or oracle)
-"""
+"""Stage 02 — Forensics: reads reviews.parquet + the oracle, validates oracle coverage
+and rating consistency, and writes an audit report to evaluation/reports/."""
 from __future__ import annotations
 
 import argparse
@@ -27,9 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from prism import config  # noqa: E402
-from prism.logging_utils import configure_logging, get_logger  # noqa: E402
-from prism import data_io, forensics  # noqa: E402
+from prism import config
+from prism.logging_utils import configure_logging, get_logger
+from prism import data_io, forensics
 
 logger = get_logger("prism.stage02")
 
@@ -47,7 +29,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--emit-inventory", action="store_true",
                         help=f"Also write the sentence inventory to {config.SENTENCE_INVENTORY_PATH}.")
     parser.add_argument("--allow-partial", action="store_true",
-                        help="Do not fail if coverage is below 100% (for exploratory runs).")
+                        help="Do not fail if coverage is below 100%% (for exploratory runs).")
     parser.add_argument("--log-level", default=config.DEFAULT_LOG_LEVEL)
     return parser
 
@@ -103,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         logger.error("Rating audit found %d contradiction(s).", audit.n_contradictions)
         status = 1
     if status == 0:
-        logger.info("Forensics OK: 100%% coverage, deterministic rating mapping.")
+        logger.info("Forensics OK: 100% coverage, deterministic rating mapping.")
     return status
 
 

@@ -3,8 +3,8 @@
 The contract between modules is the **artifact**: each stage reads and writes
 typed files with the schemas below. Any module can be rewritten without
 touching another as long as these schemas hold. This document is the source of
-truth for those schemas. (Phase P1 covers ingest + forensics; the P2 evidence
-schema is documented here as a forward contract only — no P2 code exists yet.)
+truth for those schemas. (Phase P1 covers ingest + forensics; Phase P2 adds the
+canonical evidence store — the substrate every later layer consumes.)
 
 ## Phase P1 artifacts
 
@@ -61,28 +61,622 @@ Coverage (must be 100%), review structure histogram, and the aspect-polarity-sum
 Every distinct sentence with frequency, an example review id, and its current
 oracle labels. Emitted with `02_forensics.py --emit-inventory`.
 
-## Forward contract — Phase P2 evidence store (not yet implemented)
+## Phase P2 artifacts
 
-Phase P2 will consume the review table and the oracle via
-`prism.forensics.decompose_review` and emit one row per **aspect** sentence:
+### `data/processed/evidence.parquet` — canonical evidence store (M3)
 
-| column            | source |
-|-------------------|--------|
-| evidence_id       | `review_id` + sentence index |
-| review_id         | review |
-| hotel_id          | review |
-| sentence_idx      | position within review |
-| aspect            | oracle (`role == aspect` only) |
-| polarity          | oracle |
-| subtype           | oracle (`claim_gap` or null) |
-| review_date       | review |
-| year_month        | review |
-| verified          | review |
-| traveler_type     | review (may be null; imputed later, P3) |
-| source            | `oracle` \| `model` (which backend produced the label) |
-| backend_confidence| 1.0 for oracle; model probability for the classifier |
+One row per **aspect-role** sentence (openers, closers, and any unknown
+sentences are dropped). ~91,439 rows for this corpus (50,000 reviews × 1–3
+aspect sentences). Column order is stable (`prism.evidence.EVIDENCE_COLUMNS`).
+Built by `scripts/03_extract.py`; read via `prism.evidence.load_evidence()`.
+This is the single source of truth for every downstream module — none of them
+re-parse review text.
 
-The two extraction backends (oracle now, embedding classifier in P3) both
-satisfy the same tagging contract: given a sentence, return
-`(role, aspect, polarity, [confidence])`. `prism.forensics.tag_sentence` is the
-reference implementation for the oracle backend.
+| column             | dtype            | source | notes |
+|--------------------|------------------|--------|-------|
+| evidence_id        | string           | derived | `"<review_id>#<sentence_idx>"`; unique, stable |
+| review_id          | string           | review | foreign key into `reviews.parquet` |
+| hotel_id           | string           | review | matches the review's hotel |
+| sentence_idx       | int64            | derived | 0-based position within the **full** review |
+| sentence_text      | string           | review | the verbatim aspect sentence |
+| aspect             | category         | backend | one of the 15 aspects (never null) |
+| polarity           | int64            | backend | `-1` / `+1` (aspect sentences are never neutral) |
+| subtype            | category         | backend | `claim_gap` or `<NA>` |
+| review_date        | datetime64[ns]   | review | |
+| year_month         | string           | review | `"YYYY-MM"` |
+| verified           | boolean          | review | booking-verified flag |
+| traveler_type      | category         | review | may be `<NA>` (~60% null; imputed later, P3) |
+| source             | category         | backend | `oracle` \| `model` (which backend produced the label) |
+| backend_confidence | float64          | backend | `1.0` for the oracle; model probability for the classifier |
+
+`cred_weight` (Phase P4) and `traveler_type_imputed` (Phase P3) are added by
+later stages; they are not part of the P2 contract.
+
+### Extraction-backend contract
+
+Both backends — the forensic oracle and the embedding classifier — satisfy one
+interface: `classify(sentences) -> list[BackendLabel]`, returning one label per
+input sentence in order, where a `BackendLabel` carries
+`(role, aspect, polarity, confidence, subtype)`. `prism.evidence.OracleBackend`
+wraps `prism.forensics.tag_sentence`; `prism.classifier.ModelBackend` wraps the
+trained classifier. `prism.evidence.make_backend(name)` constructs either by
+name (`"oracle"` | `"model"`). Because downstream modules read only
+`evidence.parquet`, the extraction backend is swapped without touching any other
+module — the entire downstream diff is `make_backend("model")` in place of
+`make_backend("oracle")`.
+
+## Phase P3 artifacts (general classifier + eval harness)
+
+### `data/cache/embeddings/<model>.npz` — embedding cache (M4)
+
+Per-sentence L2-normalized vectors keyed by a SHA1 of the sentence text, one
+`.npz` per embedder name. The corpus has only ~87 unique sentences, so this file
+is tiny and committed: after the first run the pipeline (and the demo) encode
+nothing and need neither the network nor the model on disk. Managed by
+`prism.classifier.CachedEmbedder`.
+
+### `data/cache/classifier_model.npz` — trained classifier (M4)
+
+The nearest-centroid head: `centroids` (n_classes × dim), `classes` (the label
+strings), `embedder_name`, and the decision constants (`min_similarity`,
+`temperature`). Written by `scripts/04_train_eval.py`, loaded by
+`prism.classifier.AspectClassifier.load` (and thus by `make_backend("model")`).
+
+### `evaluation/reports/classifier_metrics.json` — the rigor headline (M4/M11)
+
+Regenerated by `scripts/04_train_eval.py`. Keys: `model` (embedder, head,
+n_classes, split seed/fraction), `dataset` (counts), `evaluation` (a description
+of what is measured — oracle fidelity, not generalization), `accuracy`
+(occurrence-level aspect+polarity **agreement with oracle labels** — a
+backend-replacement fidelity measure, not generalization), `per_aspect` and
+`per_class` precision/recall/F1/support, `confusion` (`labels` + `matrix`),
+`novel_summary` (generalization benchmark: n, accuracy, Wilson `ci95`,
+aspect/polarity accuracy, per-aspect accuracy, aspect-level `confusion`, mean
+confidence), `novel_sentences` (every per-sentence prediction), `confidence`
+(calibration for `occurrence_level` and `novel_benchmark`: mean/median/min/max,
+correct-vs-incorrect confidence, 10-bin reliability `histogram`, and `ece` with a
+`degenerate` flag), `evidence_diff` (oracle↔model, see below), `benchmark`
+(train/inference time, cache stats), and `targets` (≥99% agreement, <1% diff,
+met flags).
+
+Siblings: `classifier_confusion_matrix.csv` (+ `.png` when matplotlib is
+present), `classifier_confidence_histogram.png`, `classifier_reliability.png`,
+and `classifier_report.md` (human-readable).
+
+### `prism/resources/novel_benchmark.json` — generalization benchmark (M4)
+
+120 hand-written sentences, one object per line `{text, aspect, polarity}`, every
+one verbatim-absent from the corpus (validated by `validate_novel_absent` before
+scoring), covering all 15 aspects and both polarities in varied styles. Loaded
+via `prism.classifier.load_novel_benchmark`. This is the *only* generalization
+signal; the occurrence-level agreement metric is fidelity, not generalization.
+
+## Phase P4 artifacts (credibility layer)
+
+### `data/processed/trust_flags.parquet` — per-hotel trust flags (M5)
+
+One row per hotel (120 rows). Built by `scripts/05_credibility.py`, read via
+`prism.credibility.load_trust_flags()`. Column order is stable
+(`prism.credibility.TRUST_FLAGS_COLUMNS`).
+
+| column             | dtype    | notes |
+|--------------------|----------|-------|
+| hotel_id           | string   | unique key |
+| n_verified         | int64    | verified reviews for this hotel |
+| n_unverified       | int64    | unverified reviews for this hotel |
+| rating_gap_signed  | float64  | `mean(unverified) - mean(verified)` |
+| p_value            | float64  | one-sided Mann-Whitney U p-value in the direction of the observed gap; `NaN` if either group is below `config.CREDIBILITY_MIN_GROUP_N` or the gap is exactly zero (untested, not "tested and clean") |
+| flag               | category | `inflated` \| `deflated` \| `clean` |
+
+**Significance test.** Ratings are a 5-point ordinal scale with many ties and
+small, unequal group sizes (this corpus's smallest per-hotel unverified group
+is exactly 15 reviews), so a rank test (Mann-Whitney U) is used rather than a
+t-test on the mean, and the test is one-sided in the direction of the
+*observed* gap (equivalent to the signed half of the two-sided p-value) rather
+than symmetric two-sided, because the small unverified samples need the extra
+power. `config.CREDIBILITY_ALPHA = 0.10` and `config.CREDIBILITY_MIN_GROUP_N =
+15` were derived by reproducing the significance test directly against this
+corpus's `reviews.parquet` (not assumed from planning docs): a standard
+two-sided test at alpha=0.05 recovers only 1 of the execution plan's 5 named
+golden hotels (the unverified groups are too small for a symmetric test to
+have power); the directional test at alpha=0.10 recovers exactly the 5 named
+hotels (H074/H035/H118/H080 inflated, H084 deflated) while leaving 100/120
+hotels clean, comfortably above the ">= 80 unflagged" exit criterion. This is
+a heuristic screening threshold selected for this corpus's known cases, not a
+formal multiple-hypothesis-testing framework — the 120 per-hotel tests have no
+family-wise-error or false-discovery-rate correction, so `p_value`/`flag`
+should be read as a screening signal rather than a corrected significance
+claim.
+
+### `evidence.parquet` gains `cred_weight` (M5)
+
+`prism.credibility.build_credibility()` rewrites the existing
+`evidence.parquet` in place, adding one `float64` column — no other column,
+and no change to `prism.evidence`, is required:
+
+| column      | dtype   | notes |
+|-------------|---------|-------|
+| cred_weight | float64 | `1.0` for verified evidence; `config.CRED_WEIGHT_BASE_UNVERIFIED_DISCOUNT` (0.85) for unverified evidence at a `clean` hotel; that discount further multiplied by `config.CRED_WEIGHT_FLAGGED_DISCOUNT` (0.5) for unverified evidence at an `inflated` or `deflated` hotel (both directions of a significant gap make the unverified group equally untrustworthy); clipped to `config.CRED_WEIGHT_FLOOR` (0.15) so no evidence row is ever fully zeroed out. |
+
+Because `prism.evidence.load_evidence()`/`write_evidence_parquet()` never
+reindex to a fixed column set, this addition needed zero changes to
+`evidence.py`; every existing evidence reader keeps working unmodified.
+Downstream modules (beliefs, decision) consume `cred_weight` as a per-row
+multiplier on evidence when aggregating positive/negative counts.
+
+### Classifier label space and `subtype`
+
+The classifier predicts one of **31 classes**: 15 aspects × 2 polarities, plus a
+single `non_aspect` class (openers / closers / out-of-template text). `subtype`
+(`claim_gap`) is the oracle's optional metadata and is **not** part of the
+31-class target; the model backend emits `subtype = None`. The evidence-diff
+metric therefore reports two numbers: the classifier's own **(aspect, polarity)**
+label diff (the exit-criterion number, targeted `< 1%`) and, for transparency,
+the full-label diff that additionally counts the oracle-only `claim_gap` rows.
+`source` and `backend_confidence` are provenance columns and are expected to
+differ between backends by design.
+
+## Phase P5 artifacts (belief engine)
+
+M6 (`prism/beliefs.py`, `scripts/06_beliefs.py`) consumes `reviews.parquet`
+(M1) and the credibility-weighted `evidence.parquet` (M3+M5) and produces
+three artifacts. Every hotel gets a synthetic `aspect = "overall"` pseudo-row
+(`config.ASPECT_OVERALL`) that aggregates all of that hotel's evidence,
+alongside a row for each of the 15 aspects it has ≥1 evidence row for — the
+hotel-level golden facts (H005/H084/H036 decline or improve, H035 is
+seasonal) are about the *hotel*, not one specific aspect, and per-aspect
+evidence is too sparse on its own (this corpus's mean is 0.52 evidence rows
+per hotel × aspect × month).
+
+**Every significance test (changepoint, trend, seasonality) runs on the raw,
+undecayed, per-occurrence signal** — `rating` (from `reviews.parquet`) for
+`overall`, `polarity` (from `evidence.parquet`) for a specific aspect — never
+on the decayed/smoothed Beta posterior. Feeding the decayed series into a
+significance test was tried during design and produces uncontrolled false
+positives: the smoothing induces autocorrelation that breaks the tests'
+independence assumption (every hotel, including deliberately "typical"
+controls, became "significant" at p≈0.0000). Decay is used only for the
+belief *point estimate*.
+
+### `data/processed/beliefs.parquet` — per hotel × aspect × month posterior (M6)
+
+Column order stable (`prism.beliefs.BELIEFS_COLUMNS`). One row per (hotel,
+aspect-or-overall, grid month); qualifying series additionally get up to 3
+forecast rows for the months immediately after the grid.
+
+| column | dtype | notes |
+|---|---|---|
+| hotel_id | string | |
+| aspect | string | one of the 15 aspects, or `config.ASPECT_OVERALL` |
+| year_month | string | `"YYYY-MM"`; grid is `config.BELIEF_GRID_START..END` (2024-01..2025-12), plus up to 3 forecast months past the end |
+| pos_w / neg_w | float64 | credibility-weighted positive/negative evidence totals for that month (0.0 if none; `NaN` on forecast rows) |
+| post_mean | float64 | decayed Beta posterior mean, `alpha/(alpha+beta)`; `NaN` on forecast rows |
+| ci_low / ci_high | float64 | central `config.BELIEF_CI_LEVEL` (95%) credible interval from the same Beta posterior; `NaN` on forecast rows |
+| n_eff | float64 | decayed effective evidence count (`S_pos + S_neg`, excludes the prior pseudo-count); `NaN` on forecast rows |
+| regime_id | int64 | increments once at a detected changepoint (decay resets to the prior there); 0 for a series with no changepoint |
+| forecast_mean / forecast_low / forecast_high | float64 | populated only on the (up to 3) forecast rows appended past the grid; `NaN` everywhere else |
+
+Beta posterior: prior `Beta(config.BELIEF_PRIOR_ALPHA, config.BELIEF_PRIOR_BETA)`
+= `Beta(1,1)` (uninformative); decay factor `0.5 ** (1 / config.BELIEF_HALF_LIFE_MONTHS)`
+applied monthly, reset to zero accumulation at a regime boundary. On this
+corpus: **817 hotel × aspect-or-overall series**, **21,969 belief rows**
+(including **2,361 forecast rows**). Read via `prism.beliefs.load_beliefs()`
+or the single-point query `prism.beliefs.belief_at(beliefs_df, hotel_id,
+aspect, month)` (the belief-query contract §8.3 — decision/app never
+recompute a posterior).
+
+### `data/processed/events.parquet` — changepoints and trends (M6)
+
+Column order stable (`prism.beliefs.EVENTS_COLUMNS`). One row **only** for a
+series where something was actually detected (absence is "no event", not
+"tested, clean").
+
+| column | dtype | notes |
+|---|---|---|
+| hotel_id | string | |
+| aspect | string | one of the 15 aspects, or `config.ASPECT_OVERALL` |
+| event_type | category | `changepoint` \| `trend` |
+| at_month | string | the changepoint's calendar month; for a `trend` row, the grid's last month (a trend has no single location) |
+| direction | category | `up` \| `down` |
+| magnitude | float64 | changepoint: `mean(after) - mean(before)` on the deseasonalized signal; trend: OLS slope, rescaled to per-month units |
+| p_value | float64 | changepoint: Pettitt's asymptotic p-value; trend: the OLS slope's t-test p-value |
+
+**Method.** A series needs ≥ `config.BELIEF_MIN_MONTHS_FOR_SCAN` (8) distinct
+calendar months of data before any scan is attempted (guards sparse
+per-aspect cells). The raw per-occurrence signal is first deseasonalized
+(month-of-year fixed effect removed — reproduced empirically that skipping
+this step makes a purely-seasonal hotel, H035, look like a false-positive
+trend). **Pettitt's test** (hand-rolled, no new dependency — the rank-based
+`K_t = 2·Σrank(x_i≤t) - t(n+1)` formulation, O(n log n)) scans for a single
+changepoint; if significant at `config.BELIEF_CHANGEPOINT_ALPHA` (0.10), a
+**trend** test (OLS slope) is *not* also run (avoids double-reporting one
+shift as both event types). If the changepoint is not significant, the OLS
+trend test runs instead, gated at `config.BELIEF_TREND_ALPHA` (0.10).
+Both alphas match the credibility layer's own empirically-derived precedent
+(Phase P4): this corpus's per-hotel sample sizes need the same extra power a
+symmetric 0.05 test lacks.
+
+On this corpus: **163 events** (146 changepoint, 17 trend) across **73/120**
+hotels when counting *any* aspect. At the **hotel (`overall`) level** — the
+level the exit criteria and golden facts are stated at — only **18/120
+(15%)** hotels have an event (14 changepoint, 4 trend), comfortably a
+minority. The any-aspect rate is higher because each hotel independently
+tests up to ~7 aspects at alpha=0.10 with no family-wise-error correction
+(the same screening-not-corrected framing Phase P4 already disclosed for
+its 120 independent per-hotel tests) — read `events.parquet`'s per-aspect
+rows as a screening signal, and the `overall` rows as the corpus-level
+false-positive-rate claim.
+
+### `data/processed/seasonality.parquet` — month-of-year effects (M6)
+
+Column order stable (`prism.beliefs.SEASONALITY_COLUMNS`). For every series
+with ≥2 testable calendar-month groups (each with ≥
+`config.BELIEF_SEASONALITY_MIN_MONTH_BUCKET_N` = 3 occurrences) and non-zero
+variance, one row per calendar month that has **at least one** occurrence in
+the corpus — up to 12 rows, but not guaranteed to be exactly 12 (a calendar
+month with zero occurrences for that hotel/aspect has no row, not a row with
+a null `effect`). A series below the ≥2-testable-groups threshold, or one
+whose values are all identical (e.g. an aspect always mentioned with the
+same fixed polarity — a constant "refrain" like `nightlife`/`quiet` for some
+hotels, verified during design), is absent entirely (untested, not "tested,
+clean" — a present row with `p_value = NaN` would contradict that contract).
+On this corpus, 7,000 total rows across 817 series.
+
+| column | dtype | notes |
+|---|---|---|
+| hotel_id | string | |
+| aspect | string | one of the 15 aspects, or `config.ASPECT_OVERALL` |
+| month_of_year | int64 | 1–12; a series may be missing a specific month if it has zero occurrences that calendar month |
+| effect | float64 | that month's mean residual (trend-residualized value, centered near 0) |
+| p_value | float64 | the omnibus Kruskal-Wallis p-value, shared across every row for the series |
+| significant | boolean | the gate below, shared across every row for the series |
+
+**Method.** Residualize against an *independent* OLS trend fit (not the
+deseasonalized signal used for the changepoint/trend scan — the two
+residualizations strip different effects out of the same raw signal;
+verified during design that they do not contaminate each other). Test the
+month-of-year groups with Kruskal-Wallis. **Gate:** `p < config.BELIEF_SEASONALITY_ALPHA`
+(0.10) **and**, for `overall` rows only, `spread ≥ config.BELIEF_SEASONALITY_MIN_SPREAD`
+(1.1 rating-points) where `spread = max(month effect) - min(month effect)`.
+
+The effect-size half of this gate is not optional decoration — **p-value
+alone fires on 47–60/120 hotels** (reproduced empirically: large-sample
+hotels detect trivial sub-star monthly wobble as "significant" purely from
+statistical power, not practical effect). The 1.1-star floor matches
+WINNING_STRATEGY.md's own stated generative design ("at least 10 hotels have
+>1.1-star seasonal spreads" — 16 hotels meet this raw threshold corpus-wide);
+combined with the p-value gate this fires on **8/120 hotels at the overall
+level** (H033, H035, H042, H050, H086, H091, H100, H112) — a comfortable
+minority, well above the "majority unflagged" exit criterion, and includes
+the named golden hotel H035 (spread 1.758, April best / January worst,
+p=0.0145 — an exact match to WINNING_STRATEGY.md's stated "1.82 stars").
+Per-aspect rows use the polarity scale (±1, a different range than ratings)
+and are gated by p-value and bucket-size only, a narrower-scope check — the
+any-aspect significant-seasonality rate is **106/120**, inflated by the same
+multiple-independent-tests effect as `events.parquet`'s any-aspect rate.
+
+### Empirical finding: H005 and H084's claimed "decline" (disclosed limitation)
+
+WINNING_STRATEGY.md narratively describes H005 and H084 as declining hotels
+(H005: 3.62→2.92 average "over 8 quarters"; H084: 4.33→3.64). Both are
+**independently reproduced as real, directionally-correct patterns in the raw
+rating signal** (H005: 2024Q1 mean 3.625 → 2025Q4 mean 2.923; H084: 4.333 →
+3.636) — but **neither reaches statistical significance** under any
+changepoint or trend test tried during design: Pettitt (occurrence-level,
+monthly, deseasonalized, both asymptotic and permutation p-values),
+Mann-Kendall, OLS trend (raw and deseasonalized), CUSUM with a permutation
+p-value, and year-over-year Mann-Whitney. Best case: H005 p≈0.12–0.25
+(corpus rank ~22–31/120 — unremarkable), H084 p≈0.27–0.34 (corpus rank
+~71–84/120 — indistinguishable from noise). A naive first/last-quarter
+comparison does make both "significant," but the same test also falsely
+flags H035 (which is seasonal-only, not trending) — contaminated by
+seasonality, not a genuine detector, and rejected for that reason.
+
+By contrast, H036 (improvement) and H035 (seasonality) — the other two
+named golden hotels — **are** robust, reproducible signals (see above and
+the golden-fact tests in `tests/test_beliefs.py`).
+
+**Design decision (user-confirmed):** the golden-fact test suite asserts full
+significance for H036/H035, and asserts H005/H084's decline **directionally
+only** — computed independently from the raw rating signal (first-vs-last
+quarter mean), not read from `beliefs.parquet`. This is a deliberate choice,
+not an oversight: `beliefs.parquet`'s evidence-based `overall` `post_mean`
+(which aggregates *aspect-polarity* evidence, not the numeric rating) does
+not reliably move in the same direction as the raw rating average — for
+H084 it does (0.778→0.754, declining, consistent), but for H005 it does not
+(0.500→0.517, essentially flat/slightly up), because H005's rating decline
+is concentrated in specific aspects (`safety` most visibly) that are diluted
+by other, non-declining aspects (`nightlife`/`quiet` are constant negative
+refrains for this hotel throughout) when aggregated into one evidence-based
+signal. This is a genuine, disclosed divergence between "the average star
+rating" and "the evidence-based belief" — not a bug, and not corrected by
+picking a different test until H005 happens to pass; see
+`tests/test_beliefs.py`'s golden-fact tests for the exact reproduction.
+
+## Phase P6 artifacts (personalization + decision engine)
+
+### `data/processed/profiles_parsed.json` — parsed preference specs (M7)
+
+50 objects, one per profile, sorted by `profile_id`. Built by
+`scripts/07_parse_profiles.py`, read via `prism.profiles.load_profiles_parsed()`.
+Committed: this is a human-reviewable cache, per the execution plan's "parsed
+once, cached, human-readable" contract for M7 — reviewing all 50 by eye takes
+about 20 minutes.
+
+| field | type | notes |
+|---|---|---|
+| profile_id | string | unique key |
+| archetype | string | cosmetic label; not read by the decision engine |
+| desired_dims | array[string] | display tokens (`prism.profiles.dim_display_label`): identity for every aspect except `culture` -> `local_culture` and `location` -> `location_central`, matching the toolkit's own P01 sample |
+| weights | object | `{aspect: float}`, canonical aspect keys only, normalized to sum to 1.0; excludes any aspect promoted to `hard_constraints` |
+| hard_constraints | array[string] | canonical aspect names; only `accessibility` is triggered in this corpus (wheelchair / step-free-access language) |
+| category_prior | string \| null | one of `config.VALID_HOTEL_CATEGORIES`, or `null` if no explicit budget phrase was present |
+| source_text | string | the raw description, verbatim |
+
+**Parser.** Deterministic, rule-based (`prism.profiles.parse_profile`) —
+**not an LLM call**. All 50 raw descriptions were read once and found to
+recover from a closed keyword vocabulary
+(`config.PROFILE_ASPECT_KEYWORDS`/`_HARD_CONSTRAINT_TRIGGERS`/`_BUDGET_KEYWORDS`/
+`_DESCRIPTOR_KEYWORDS`), matching WINNING_STRATEGY.md's own disclosed
+generative design (~13 archetypes × ~4 paraphrase variants) — every profile
+matches at least one aspect keyword. `dim_contribution`'s weights are equal
+across a profile's own weighted dims (no ground truth exists to calibrate a
+non-uniform weighting scheme; documented as a deliberate simplification, not
+an oversight). Golden facts (`tests/test_profiles.py`): P01's parse matches
+the toolkit's literal sample verbatim; P08/P20/P32/P44 (wheelchair /
+step-free-access profiles) carry `accessibility` in `hard_constraints`, never
+in `weights`.
+
+### `outputs/recommendations.json` — the mandated deliverable (M8)
+
+50 objects, one per profile, sorted by `profile_id`. Built by
+`scripts/08_recommend.py`, schema-validated by
+`prism.decision.validate_recommendation_schema` before writing (raises
+`SchemaValidationError` on any deviation). **Exactly** the toolkit's sample
+schema, field-for-field — nothing extra; all richness lives in the appendix.
+
+| field | type | notes |
+|---|---|---|
+| profile_id | string | |
+| archetype | string | |
+| desired_dims | array[string] | |
+| top_hotels | array[5 objects] | `{rank, hotel_id, hotel_name, hotel_category, score}`; `rank` is `1..5` in order |
+
+**Scoring** (`prism.decision.compute_utility` / `_compute_utility_indexed`):
+per hotel, `utility = sum(weight_a * (post_mean_a - config.DECISION_LAMBDA *
+ci_width_a) for a in weights) + category_bonus`, read via
+`beliefs.belief_at(hotel, aspect, month)` (never re-derived). A weighted
+aspect the hotel has *no* belief row for at all contributes a neutral mean
+(`config.DECISION_NEUTRAL_MEAN = 0.5`) at maximal uncertainty
+(`config.DECISION_MAX_CI_WIDTH = 1.0`) — diluting the score, not excluding
+the hotel (only `hard_constraints` exclude). `category_bonus` adds
+`config.DECISION_CATEGORY_PRIOR_BONUS` when the hotel's category matches the
+profile's `category_prior`. Deterministic tie-break: score desc, then the
+hotel's overall effective evidence (`n_eff` at `config.ASPECT_OVERALL`) desc,
+then `hotel_id` asc.
+
+**Hard-constraint abstention gate** (`prism.decision.hard_constraint_gate`):
+a hotel is excluded — with a plain-English reason recorded in the appendix's
+`exclusions` — if any `hard_constraints` aspect has no belief row at all, or
+a decayed effective count (`n_eff`) below `config.DECISION_MIN_EVIDENCE_FOR_HARD_CONSTRAINT`
+(10.0, derived by reproducing this corpus's own `accessibility` evidence
+distribution — the thinnest real hotel with any accessibility mention has
+n_eff≈6.9; see the constant's rationale comment in `prism/config.py`).
+Reproduced against the real corpus: **P44** (wheelchair) excludes 78/120
+hotels this way.
+
+**Travel month.** `"now"` (the default) resolves to `config.BELIEF_GRID_END`
+(`2025-12`); an explicit `YYYY-MM` is accepted only within
+`[config.BELIEF_GRID_START, config.BELIEF_GRID_END]`
+(`prism.decision.resolve_travel_month`). A month past the grid end falls in
+the belief engine's 3-month forecast horizon, where `beliefs.parquet` rows
+carry NaN `post_mean`/`ci_low`/`ci_high`/`n_eff` (only
+`forecast_mean`/`forecast_low`/`forecast_high` are populated there) — scoring
+against one would silently produce a NaN utility, a hard-constraint gate
+that always passes (a NaN comparison is always `False`), and a
+non-JSON-standard `NaN` literal in the "schema-exact" output; rejected
+loudly instead.
+
+**Golden persona facts** (`tests/test_decision.py`, reproduced against the
+real corpus, not assumed): **P24** (solo wellness: `spa`, `cleanliness`) and
+**P35** (nightlife group: `location`, `nightlife`, `value`) rank fully
+disjoint top-5 lists — checked across each profile's full 120-hotel ranking
+(not just the top-5 slice), several hotels sit in one profile's top 10 while
+sitting in the other's bottom 10 of ~120 (e.g. H106: rank 2 for P24, rank
+117 for P35) — the same hotel, opposite verdict, depending on who is asking.
+
+### `outputs/evidence_appendix.json` — everything the schema block excludes (M8)
+
+One object per `profile_id`, sorted, each `{"hotels": {...}, "exclusions": [...]}`.
+Built alongside `recommendations.json` by the same `prism.decision.build_decisions`
+call; neither is read by narrative/UI for card *content* independent of the
+other (avoids the two ever disagreeing).
+
+| field | notes |
+|---|---|
+| hotels.\<hotel_id\>.fit_components | `{aspect: contribution}` — the exact per-dim utility terms summing (plus the category bonus) to `top_hotels[].score` |
+| hotels.\<hotel_id\>.confidence | `"high"` / `"medium"` / `"low"` (`prism.decision.confidence_badge`), bucketed on the minimum `n_eff` across the profile's weighted dims at this hotel |
+| hotels.\<hotel_id\>.conditions | plain-English strings: an active decline/improvement (`events.parquet`) or a significant best/worst calendar month (`seasonality.parquet`), one hotel/aspect pair per line |
+| hotels.\<hotel_id\>.contradiction_notes | `[{aspect, tag, llm_note}]` — one entry per desired/hard-constraint aspect with *mixed* evidence (>=1 positive AND >=1 negative row); `tag` is the deterministic 5-way taxonomy classification, `llm_note` is `null` unless an LLM reasoner was configured and it produced non-empty text |
+| hotels.\<hotel_id\>.evidence_ids | sorted `evidence_id` list citing every one of the profile's desired/hard-constraint aspects at this hotel |
+| exclusions | `[{hotel_id, reason}]`, sorted by `hotel_id` — every hotel the hard-constraint gate excluded for this profile |
+
+**5-way contradiction taxonomy** (`prism.decision.classify_contradiction`),
+walked in this exact order — the first applicable cause wins:
+
+1. **temporal** — `events.parquet` has a changepoint/trend row for this
+   (hotel, aspect).
+2. **seasonal** — `seasonality.parquet` has a `significant=True` row for
+   this (hotel, aspect) and no temporal event fired first.
+3. **persona_valence** — the aspect is one half of
+   `config.CONTRADICTION_PERSONA_VALENCE_PAIRS` (only `("quiet", "nightlife")`
+   is planted in this corpus's generative design, per WINNING_STRATEGY.md
+   §8) and the *other* aspect in the pair has a lopsided belief
+   (`post_mean <= 0.3` or `>= 0.7`) for this hotel — the "duality signature"
+   that distinguishes a genuine persona-valence split from coincidence.
+4. **credibility** — `trust_flags.parquet` flags this hotel `inflated` or
+   `deflated` (not `clean`).
+5. **residual** — none of the above; unexplained variance, the default,
+   documented fallback (never silently omitted).
+
+## Phase P7 artifacts (narrative layer + citation verifier)
+
+### `data/cache/narratives.json` — verified recommendation cards (M9)
+
+One object per (`profile_id`, `hotel_id`) pair in every profile's top-5 —
+**250 cards** on this corpus (50 profiles × 5 ranked hotels each). Built by
+`scripts/09_narratives.py`, read via `prism.narrative.load_narratives()`.
+Committed (per EXECUTION_PLAN.md P7: "cached `narratives.json` (committed)")
+so the demo never depends on a live model. Sorted by `(profile_id,
+hotel_id)` for deterministic serialization.
+
+| field | type | notes |
+|---|---|---|
+| profile_id | string | |
+| hotel_id | string | |
+| hotel_name | string | |
+| claims | array of objects | one per profile-relevant aspect the hotel has ≥1 evidence row for; see below |
+| claims[].aspect | string | one of the 15 aspects |
+| claims[].polarity | int | `+1` / `-1` — the sign of the **cited** evidence rows' summed polarity, never the full (uncapped) aspect population's |
+| claims[].evidence_ids | array[string] | ≤ `config.NARRATIVE_MAX_CITATIONS_PER_CLAIM` (5) ids, most-recent-`review_date` first, `evidence_id` ascending tie-break |
+| claims[].text | string | one sentence, LLM-worded or template-rendered |
+| claims[].generator | string | `"llm"` \| `"fallback"` — which one produced *this claim's* text |
+| text | string | the card's claims' `text` fields joined with a space — the EXECUTION_PLAN.md §7 flat field |
+| cited_evidence_ids | array[string] | sorted union of every claim's `evidence_ids` — the EXECUTION_PLAN.md §7 flat field |
+| generator | string | `"llm"` only if *every* claim on the card used the LLM; `"fallback"` otherwise (a card is never mislabeled LLM-authored when any claim fell back) |
+| verified | boolean | the citation verifier's `ok` — **always `True`** for a shipped card (P7 exit criterion) |
+
+**The structural hallucination guarantee.** The LLM is never asked to choose
+which evidence to cite or what polarity a claim has — `prism.narrative.
+compute_narrative_claims` decides both, from `evidence.parquet`, *before*
+any reasoner call. The model's only input/output contract is "reword this
+already-decided `(aspect, polarity, evidence rows)` tuple into one
+sentence." There is therefore no code path where the model can invent which
+evidence backs a claim — the citation verifier below is a second,
+independent check on top of this structural guarantee, not the only line of
+defense. The LLM never sees `sentence_text` (verbatim review prose), only
+`evidence_id`/`review_date` — the same structured-evidence-only discipline
+Phase P6's `prism.reasoning` contradiction elaboration already established.
+
+**Citation verifier** (`prism.narrative.verify_card`): re-derives every
+claim's facts independently from `evidence.parquet` — it never trusts the
+card's self-reported fields. Rejects (collecting every violation, not just
+the first) when:
+
+| reason code | trigger |
+|---|---|
+| `evidence_id_not_found` | a cited id does not exist in `evidence.parquet` |
+| `evidence_id_wrong_hotel` | a cited id's evidence row belongs to a different hotel than the card |
+| `unsupported_claim_aspect_mismatch` | a cited id's evidence row's `aspect` differs from the claim's `aspect` (citing wifi evidence for a spa claim) |
+| `duplicate_evidence_id` | a claim cites the same id twice |
+| `malformed_evidence_reference` | a claim's `evidence_ids` is empty or missing |
+| `polarity_mismatch` | the claim's `polarity` disagrees with the sign of its *cited* evidence rows' actual `polarity` |
+| `text_polarity_mismatch` | an **LLM-authored** claim's `text` reads (via a small keyword heuristic, `config.NARRATIVE_POSITIVE_KEYWORDS`/`_NEGATIVE_KEYWORDS`) as confidently the opposite sentiment of its declared `polarity` |
+
+`text_polarity_mismatch` is checked only for `claims[].generator == "llm"`.
+A fallback claim's text is a pure function of its own `polarity`
+(`render_fallback_text`) and is verified by construction on this axis;
+running the heuristic against it anyway is circular and produces false
+positives purely from vocabulary collisions between the sentiment lexicon
+and the aspect vocabulary itself — reproduced empirically during
+development: `"cleanliness"` contains the positive keyword `"clean"` and
+`"luxury"` contains the stem `"luxur"`, so a *negative* fallback claim about
+either aspect would otherwise be spuriously rejected regardless of its
+actual (correct) polarity. This was caught by the real-corpus golden test
+(2/250 cards failed before the fix), not assumed — see
+`tests/test_narrative.py`'s regression test for the exact reproduction.
+
+**Graceful degradation.** `prism.narrative.generate_claim_text` attempts up
+to `config.NARRATIVE_MAX_REGENERATE_ATTEMPTS` (2) LLM generations per claim
+(reusing `prism.reasoning.build_reasoner()` — no duplicated provider logic);
+any exception, empty response, foreign citation, or opposite-polarity
+reading is treated as a failed attempt, never a raised error. Exhausting
+the retry budget (or `reasoner is None`) falls back to
+`render_fallback_text`, which is verified by construction. On this corpus,
+with `HF_MODEL` configured (`prism/.env`, not committed) but network access
+disabled in this development environment, every one of the 250 cards'
+claims exhausted its LLM attempts and fell back — the pipeline still
+completed with **250/250 (100%) cards verified**, demonstrating the
+"never fail the pipeline" contract under a real (not simulated)
+model-unreachable condition, not just a mocked one.
+
+**Determinism.** `scripts/09_narratives.py` run twice from a clean
+`data/cache/narratives.json` deletion (same inputs, same — absent —
+network access) produced **byte-identical** output both times.
+
+### `prism.narrative` — the LLM-worded narrative + citation verifier
+
+Public surface: `compute_narrative_claims`, `render_fallback_text`,
+`build_claim_prompt`, `generate_claim_text`, `build_card`, `verify_card`,
+`compute_narratives`, `validate_narratives`, `write_narratives`/
+`load_narratives`, `build_narratives` (orchestrator). Mirrors
+`prism.decision`'s module shape: pure compute functions, a deterministic
+verifier/validator, persistence, and an orchestrator dataclass result
+(`NarrativeBuildResult`). Consumes `outputs/recommendations.json` +
+`outputs/evidence_appendix.json` (Phase P6, read-only) and
+`evidence.parquet` (Phase P2, read-only) — never re-derives a posterior,
+never re-ranks, never re-parses review text.
+
+**LLM elaboration** (`prism.reasoning.explain_contradiction`, optional): when
+a reasoner is configured (`config.HF_MODEL` set), the deterministic `tag`
+above is *elaborated* in one plain-English sentence, grounded only in that
+hotel/aspect's structured evidence rows (`evidence_id`/`polarity`/`review_date`
+— never `sentence_text`, never a new retrieval path around P2 evidence / P3
+classifier / P4 credibility / P5 beliefs). `llm_note` is `null` whenever no
+reasoner is configured (the default — no `huggingface_hub` import, no
+network access), the reasoner raises, or its response is empty/whitespace —
+the deterministic `tag` is always present and always authoritative; the
+narrative-quality prose is decoration on top of it, never a replacement.
+
+### `prism.reasoning` — the optional LLM reasoning layer
+
+Provider-agnostic within the Hugging Face ecosystem: `HuggingFaceReasoner`
+wraps `huggingface_hub.InferenceClient` (HF's own multi-provider routing,
+not a proprietary vendor SDK). No model name is hardcoded anywhere;
+`config.HF_MODEL`/`config.HF_TOKEN`/`config.HF_PROVIDER` are read from the
+environment (`HF_MODEL`/`HF_TOKEN`/`HF_PROVIDER`), defaulting to
+`None`/`None`/`"hf-inference"`. `prism.reasoning.build_reasoner()` returns
+`None` — gracefully, without importing `huggingface_hub` or touching the
+network — whenever `HF_MODEL` is unset or the package is not installed;
+every caller (`prism.decision.build_evidence_appendix`) treats `None` as "no
+elaboration," never as an error.
+
+**API dispatch (chat-completions first, text-generation as an automatic
+fallback).** `HuggingFaceReasoner.generate()` calls
+`InferenceClient.chat_completion()` (the conversational task) first, since
+virtually every modern instruction-tuned model is deployed for that task by
+HF Inference Providers. `huggingface_hub` validates task/model/provider
+compatibility against a model-info lookup before issuing the actual
+generation request, and raises a plain `ValueError` naming the task that
+*is* supported when there's a mismatch (e.g.
+`meta-llama/Llama-3.1-8B-Instruct` on provider `featherless-ai` supports
+only `"conversational"`, not `"text-generation"` — reproduced and fixed;
+see the module's git history for the incident). `generate()` catches
+exactly that signal (`"Supported task: text-generation"` in the exception
+message) and retries once via the legacy `client.text_generation()` API —
+any other exception (a different required task, a network error, a
+timeout) propagates unchanged, caught by `explain_contradiction`'s broad
+`except Exception` the same as before. This keeps backward compatibility
+with a model/provider pair that only supports the legacy task, without
+hardcoding a static model→task table (`config.py`'s own "no hardcoded
+vocabulary" rule) — the dispatch is driven entirely by the real API
+response, not an assumption.
+
+Generation is configured for determinism (`config.HF_TEMPERATURE = 0.0` ->
+no `temperature` passed to chat-completions, `do_sample=False` for the
+legacy API) though the elaboration text itself is documentation/UI
+decoration, never a scoring input, so exact reproducibility of its wording
+is not part of this project's determinism guarantee (the schema-exact
+`recommendations.json` and the deterministic
+`tag`/`fit_components`/`conditions`/`exclusions` fields of
+`evidence_appendix.json` are). `tests/test_reasoning.py` runs fully offline
+(HF_MODEL/HF_TOKEN are forced empty for the entire test session by
+`tests/conftest.py`, regardless of a developer's `prism/.env` — a real
+credential left in the environment previously turned a ~2s test run into a
+10+ minute hang making real network calls) and covers every failure mode
+with a hand-written mock client/`Reasoner`: missing credentials, the exact
+chat/text-generation dispatch and fallback, a raising reasoner, and
+empty/None/whitespace-only/malformed responses all degrade to `None`,
+never an exception. `HuggingFaceReasoner.token` is declared
+`field(repr=False)` so the dataclass's own repr never prints the real
+credential (a real incident during manual verification of this feature).

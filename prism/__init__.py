@@ -1,12 +1,24 @@
 """PRISM — Personalized Review Intelligence with Statistical Meaning.
 
-Phase P1 exposes the data foundation (``prism.data_io``) and the forensic
-oracle (``prism.forensics``). Shared constants live in ``prism.config`` and
-logging in ``prism.logging_utils``. Downstream phases (evidence, credibility,
-beliefs, decision, narrative) build strictly on top of these; nothing here
-imports from a later layer.
+Package exposing the data foundation, forensic oracle, classifier,
+credibility, belief, decision, reasoning, and narrative layers, plus
+shared config and logging utilities.
 """
 from __future__ import annotations
 
-__version__ = "0.1.0"
-__all__ = ["config", "logging_utils", "data_io", "forensics", "__version__"]
+__version__ = "0.6.0"
+__all__ = [
+    "config",
+    "logging_utils",
+    "data_io",
+    "forensics",
+    "evidence",
+    "classifier",
+    "credibility",
+    "beliefs",
+    "profiles",
+    "decision",
+    "reasoning",
+    "narrative",
+    "__version__",
+]

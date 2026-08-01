@@ -1,20 +1,6 @@
 """M2 — Forensic oracle: decode the review corpus into structured evidence.
 
-The corpus is generated from a fixed set of template sentences. This module:
-  * splits review text into sentences,
-  * loads the hand-verified oracle mapping each sentence to
-    (role, aspect, polarity, subtype),
-  * decomposes any review into opener / closer / aspect / unknown parts,
-  * validates that the oracle covers 100% of the corpus,
-  * audits the deterministic relationship between aspect-polarity sum and the
-    star rating (the dataset's built-in "answer key").
-
-It is the ground-truth source that the P3 classifier is later trained and
-evaluated against, and it feeds the P2 evidence store. Only aspect-role
-sentences carry a rating-driving polarity; opener/closer polarity is
-descriptive and is never summed.
-
-Public surface (stable contract):
+Public surface:
     split_sentences(text)                       -> list[str]
     load_oracle(path)                           -> Oracle
     tag_sentence(sentence, oracle)              -> SentenceTag
@@ -45,9 +31,6 @@ _SENTENCE_RE = re.compile(config.SENTENCE_SPLIT_PATTERN)
 _ORACLE_CSV_HEADER = ("sentence_text", "role", "aspect", "polarity", "subtype", "notes")
 
 
-# --------------------------------------------------------------------------
-# Data types
-# --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class OracleEntry:
     """One template sentence and its verified labels."""
@@ -197,12 +180,7 @@ class RatingConsistencyAudit:
 
     @property
     def bucket_means(self) -> dict[str, float]:
-        """Mean rating within each polarity-sign bucket (negative/zero/positive).
-
-        This is the meaningful summary of the rating relationship. The per-sum
-        means can wobble by noise at the extremes (e.g. sum -2 vs -1 are both
-        in the {1,2} band); the sign bucket is what the generator keys on.
-        """
+        """Mean rating within each polarity-sign bucket (negative/zero/positive)."""
         buckets: dict[str, list[tuple[int, int]]] = {"negative": [], "zero": [], "positive": []}
         for polarity_sum, counter in self.crosstab.items():
             key = "negative" if polarity_sum < 0 else ("zero" if polarity_sum == 0 else "positive")
@@ -217,8 +195,7 @@ class RatingConsistencyAudit:
 
     @property
     def monotonic(self) -> bool:
-        """True if mean rating strictly increases across the negative, zero and
-        positive polarity-sign buckets (the substantive ordering claim)."""
+        """True if mean rating strictly increases across the negative, zero, and positive buckets."""
         means = self.bucket_means
         order = [means[k] for k in ("negative", "zero", "positive") if k in means]
         return all(a < b for a, b in zip(order, order[1:]))
@@ -244,38 +221,19 @@ class RatingConsistencyAudit:
         return "\n".join(lines)
 
 
-# --------------------------------------------------------------------------
-# Sentence splitting
-# --------------------------------------------------------------------------
 def split_sentences(text: Optional[str]) -> list[str]:
-    """Split review text into trimmed, non-empty sentences.
-
-    Splits on sentence-terminal punctuation followed by whitespace. Does not
-    break on mid-sentence em-dashes or quotes used by the templates. Returns
-    an empty list for ``None`` or blank input.
-    """
+    """Split review text into trimmed, non-empty sentences."""
     if not text or not str(text).strip():
         return []
     return [s.strip() for s in _SENTENCE_RE.split(str(text).strip()) if s.strip()]
 
 
-# --------------------------------------------------------------------------
-# Oracle loading
-# --------------------------------------------------------------------------
 def _clean(value: Optional[str]) -> str:
     return (value or "").strip()
 
 
 def load_oracle(path: Union[str, Path, None] = None) -> Oracle:
-    """Load and validate the canonical oracle CSV.
-
-    Raises
-    ------
-    FileNotFoundError
-        If the oracle CSV is missing (run scripts/_build_oracle_seed.py).
-    ValueError
-        If the CSV is malformed or contains invalid roles/aspects/polarities.
-    """
+    """Load and validate the canonical oracle CSV."""
     p = Path(path or config.ORACLE_MAP_PATH)
     if not p.exists():
         raise FileNotFoundError(
@@ -346,16 +304,8 @@ def load_oracle(path: Union[str, Path, None] = None) -> Oracle:
     return oracle
 
 
-# --------------------------------------------------------------------------
-# Tagging and decomposition
-# --------------------------------------------------------------------------
 def tag_sentence(sentence: str, oracle: Oracle) -> SentenceTag:
-    """Classify a single sentence against the oracle.
-
-    Unknown sentences (not in the oracle) are returned with role ``unknown``,
-    no aspect, neutral polarity, and ``known=False`` rather than raising, so
-    the pipeline degrades gracefully on any future out-of-template text.
-    """
+    """Classify a single sentence against the oracle."""
     entry = oracle.get(sentence)
     if entry is None:
         return SentenceTag(
@@ -394,14 +344,10 @@ def decompose_review(
     return decomposition
 
 
-# --------------------------------------------------------------------------
-# Corpus-level validation and audit
-# --------------------------------------------------------------------------
 def _iter_review_records(
     reviews: Union[pd.DataFrame, Iterable[dict[str, Any]]]
 ) -> Iterable[dict[str, Any]]:
-    """Yield uniform ``{review_id, review_text, rating}`` dicts from a frame
-    or an iterable of dicts."""
+    """Yield uniform ``{review_id, review_text, rating}`` dicts from a frame or an iterable of dicts."""
     if isinstance(reviews, pd.DataFrame):
         for row in reviews.itertuples(index=False):
             record = row._asdict()
@@ -459,11 +405,7 @@ def validate_oracle_coverage(
 
 
 def _expected_rating_bucket(polarity_sum: int) -> tuple[int, int]:
-    """Inclusive (min, max) rating expected for a given aspect-polarity sum.
-
-    Derived from the generator's behaviour: negative sum -> {1,2};
-    zero sum -> {3,4,5} (mostly 3); positive sum -> {4,5}.
-    """
+    """Inclusive (min, max) rating expected for a given aspect-polarity sum."""
     if polarity_sum < 0:
         return (config.RATING_MIN, 2)
     if polarity_sum == 0:
@@ -476,18 +418,14 @@ def compute_rating_consistency(
     oracle: Oracle,
     max_examples: int = 20,
 ) -> RatingConsistencyAudit:
-    """Audit the aspect-polarity-sum -> rating relationship.
-
-    A *contradiction* is a review whose star rating falls outside the bucket
-    expected for its aspect-polarity sum. The delivered dataset has zero.
-    """
+    """Audit the aspect-polarity-sum -> rating relationship."""
     crosstab: dict[int, Counter] = {}
     n_reviews = 0
     contradictions: list[dict[str, Any]] = []
 
     for record in _iter_review_records(reviews):
         rating = record["rating"]
-        if rating is None or (isinstance(rating, float) and pd.isna(rating)):
+        if pd.isna(rating):
             continue
         rating = int(rating)
         n_reviews += 1
@@ -510,7 +448,6 @@ def compute_rating_consistency(
                 )
 
     n_contradictions = 0
-    # Recount contradictions exactly (examples are capped, count is not).
     for polarity_sum, counter in crosstab.items():
         lo, hi = _expected_rating_bucket(polarity_sum)
         for rating, count in counter.items():
@@ -543,12 +480,7 @@ def build_sentence_inventory(
     reviews: Union[pd.DataFrame, Iterable[dict[str, Any]]],
     oracle: Optional[Oracle] = None,
 ) -> pd.DataFrame:
-    """Frequency inventory of unique sentences, with current oracle labels.
-
-    This is the artifact a human reviews when bootstrapping or auditing the
-    oracle: every distinct sentence, how often it occurs, an example review,
-    and whether/how it is currently labeled.
-    """
+    """Frequency inventory of unique sentences, with current oracle labels."""
     counts: Counter = Counter()
     example: dict[str, Optional[str]] = {}
     for record in _iter_review_records(reviews):
@@ -576,9 +508,6 @@ def build_sentence_inventory(
     return inventory
 
 
-# --------------------------------------------------------------------------
-# Reporting
-# --------------------------------------------------------------------------
 def audit_to_dict(
     coverage: CoverageReport, audit: RatingConsistencyAudit, oracle: Oracle
 ) -> dict[str, Any]:
@@ -623,7 +552,7 @@ def audit_to_dict(
 def render_audit_markdown(
     coverage: CoverageReport, audit: RatingConsistencyAudit, oracle: Oracle
 ) -> str:
-    """Render a human-readable forensic audit note (Phase P1 deliverable)."""
+    """Render a human-readable forensic audit note."""
     lines: list[str] = []
     lines.append("# Forensic Audit — PRISM Phase P1")
     lines.append("")

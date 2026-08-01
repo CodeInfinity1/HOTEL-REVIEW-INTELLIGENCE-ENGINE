@@ -1,10 +1,7 @@
 """The only module in this UI allowed to read a file from disk.
 
 Every loader below is `None`-safe (missing artifact -> None, never an
-exception) and cached: `st.cache_data` for values pages read and may filter
-(DataFrames/lists/dicts), `st.cache_resource` for derived lookup indexes
-that every page shares by reference. Pages import exclusively from here --
-never `pd.read_parquet`, `json.load`, or a `prism.*.load_*` function directly.
+exception) and cached. Pages import exclusively from here.
 """
 from __future__ import annotations
 
@@ -30,8 +27,6 @@ logger = get_logger(__name__)
 
 T = TypeVar("T")
 
-# Maps a loader's short name to the CLI command that produces its artifact,
-# for the "run this stage" message a page shows when the file is missing.
 _ARTIFACT_HINTS: dict[str, str] = {
     "reviews": "python scripts/01_ingest.py",
     "evidence": "python scripts/03_extract.py --backend oracle",
@@ -53,22 +48,13 @@ def artifact_hint(name: str) -> str:
 
 
 def missing_artifact_warning(name: str) -> None:
-    """The one, shared way every page reports a missing artifact.
-
-    Centralizing this (instead of each page hand-writing its own st.warning)
-    keeps the message consistent across pages and guarantees every loader's
-    None case is actually surfaced, not silently degraded to a dash.
-    """
+    """The one, shared way every page reports a missing artifact."""
     label = name.replace("_", " ")
     st.warning(f"No {label} data found. Run `{artifact_hint(name)}` to generate this artifact.")
 
 
 def _safe(path: Path, loader: Callable[[], T]) -> T | None:
-    """Missing file -> None. A present-but-unreadable file (mid-write from a
-    concurrently running pipeline stage, a schema-drifted JSON payload) also
-    -> None rather than a page-crashing exception -- this UI's "never crash
-    on a bad artifact" contract, not just a missing one.
-    """
+    """Missing or unreadable file -> None instead of raising."""
     if not path.exists():
         return None
     try:
@@ -83,22 +69,12 @@ def _safe_json(path: Path) -> Any | None:
 
 
 def appendix_entry(appendix: dict[str, Any], profile_id: str, hotel_id: str) -> dict[str, Any]:
-    """`evidence_appendix.json[profile_id]["hotels"][hotel_id]`, or `{}` if
-    either key is absent -- the one shared way every page walks this nested
-    structure instead of each hand-rolling the same `.get().get().get()` chain.
-    """
+    """`evidence_appendix.json[profile_id]["hotels"][hotel_id]`, or `{}` if either key is absent."""
     return appendix.get(profile_id, {}).get("hotels", {}).get(hotel_id, {})
 
 
 def latest_realized_month(beliefs_df: pd.DataFrame) -> str | None:
-    """The most recent `year_month` in `beliefs_df` that has a real posterior.
-
-    beliefs.parquet appends up to 3 forecast rows past the real grid
-    (NaN post_mean/ci_low/ci_high, only forecast_mean/low/high populated) --
-    a plain `beliefs_df["year_month"].max()` picks one of those forecast
-    months instead of the latest month with an actual belief. None if
-    `beliefs_df` has no realized (non-forecast) row at all.
-    """
+    """The most recent `year_month` in `beliefs_df` that has a real posterior."""
     realized = beliefs_df.dropna(subset=["post_mean"])
     if realized.empty:
         return None
@@ -172,9 +148,6 @@ def get_hotel_index() -> dict[str, dict[str, Any]] | None:
     except KeyError:
         logger.exception("reviews.parquet is missing an expected column; treating the hotel index as unavailable.")
         return None
-    # hotel_id is documented as `string` dtype (docs/interfaces.md) -- always
-    # a str at runtime; pandas-stubs types DataFrame.to_dict's keys as the
-    # more general Hashable, hence the cast.
     return cast(dict[str, dict[str, Any]], deduped.to_dict(orient="index"))
 
 
@@ -189,12 +162,7 @@ def get_profile_index() -> dict[str, PreferenceSpec] | None:
 
 @st.cache_data(show_spinner=False)
 def get_repo_stats() -> dict[str, Any]:
-    """Repo metadata for the Home page: package version + collected test count.
-
-    Counts `def test_*` occurrences textually rather than importing/running
-    pytest, so this stays fast and never executes the test suite as a side
-    effect of loading a page.
-    """
+    """Repo metadata for the Home page: package version + collected test count."""
     pyproject = config.PROJECT_ROOT / "pyproject.toml"
     try:
         version = tomllib.loads(pyproject.read_text())["project"]["version"]

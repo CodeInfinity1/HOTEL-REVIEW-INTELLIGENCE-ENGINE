@@ -1,8 +1,4 @@
-"""Executive Dashboard — corpus-wide business analytics over existing outputs.
-
-Every chart here aggregates columns P1-P6 already computed (counts, means,
-existing event/seasonality/trust-flag rows). No statistical test is re-run.
-"""
+"""Executive Dashboard — corpus-wide business analytics over existing outputs."""
 from __future__ import annotations
 
 from collections import Counter
@@ -99,9 +95,6 @@ hotel_index = data.get_hotel_index() or {}
 
 
 def hotel_label(hid: Hashable) -> str:
-    # hotel_id is documented as `string` dtype (docs/interfaces.md) -- always
-    # a str at runtime, even where pandas types a groupby/Series index as the
-    # more general Hashable.
     return hotel_index.get(str(hid), {}).get("hotel_name", str(hid))
 
 lb_tabs = st.tabs(["Most improving", "Most seasonal", "Highest credibility", "Most contradictions", "Lowest confidence"])

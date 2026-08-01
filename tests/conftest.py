@@ -8,6 +8,7 @@ Ensures the package is importable without installation and provides:
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -17,6 +18,22 @@ import pytest
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
+
+# Force the optional LLM reasoning layer (prism.reasoning / Phase P6) off for
+# the entire test session, unconditionally -- BEFORE prism.config is first
+# imported (its module-level HF_MODEL/HF_TOKEN constants are bound once, at
+# import time, from os.environ; prism.config's own load_dotenv() call would
+# otherwise re-populate them from a developer's prism/.env). Without this, a
+# real HF_MODEL/HF_TOKEN left in the environment or a .env file makes
+# prism.decision.build_decisions's default reasoner auto-detection issue
+# real network calls during collection/tests that don't explicitly pass
+# reasoner=None -- silently violating "no network access during tests" and,
+# empirically, turning a ~2s build into a 10+ minute hang (each failed call
+# waits out config.HF_TIMEOUT_SECONDS). Tests that specifically exercise the
+# reasoning layer inject a hand-written mock Reasoner directly and never
+# depend on this environment state either way.
+os.environ["HF_MODEL"] = ""
+os.environ["HF_TOKEN"] = ""
 
 from prism import config, data_io, forensics  # noqa: E402
 

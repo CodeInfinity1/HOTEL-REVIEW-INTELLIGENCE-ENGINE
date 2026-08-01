@@ -1,9 +1,4 @@
-"""Search/sort/paginate/download helpers over already-loaded DataFrames.
-
-`filter_by_search` and `paginate` are pure and unit-tested directly.
-`render_table` and `download_json_button` compose them with Streamlit widgets
-and are covered by the page-level AppTest smoke tests instead.
-"""
+"""Search/sort/paginate/download helpers over already-loaded DataFrames."""
 from __future__ import annotations
 
 import json
@@ -24,7 +19,7 @@ def filter_by_search(df: pd.DataFrame, columns: list[str], query: str) -> pd.Dat
 
 def page_count(total_rows: int, page_size: int) -> int:
     """Total pages needed for `total_rows` at `page_size` rows per page (min 1)."""
-    return max(1, -(-total_rows // page_size))  # ceil division
+    return max(1, -(-total_rows // page_size))
 
 
 def paginate(df: pd.DataFrame, page: int, page_size: int) -> tuple[pd.DataFrame, int]:
@@ -35,11 +30,7 @@ def paginate(df: pd.DataFrame, page: int, page_size: int) -> tuple[pd.DataFrame,
 
 
 def render_table(df: pd.DataFrame, *, key: str, page_size: int = 20, search_columns: list[str] | None = None) -> None:
-    """A dataframe with sorting (native to st.dataframe) and pagination.
-
-    `search_columns`, when given, adds a text search box that filters rows
-    (case-insensitive substring match) before pagination.
-    """
+    """A dataframe with sorting (native to st.dataframe) and pagination."""
     view = df
     if search_columns:
         query = st.text_input("Search", key=f"{key}_search", placeholder=f"Search {', '.join(search_columns)}…")

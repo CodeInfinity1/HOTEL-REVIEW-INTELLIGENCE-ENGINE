@@ -20,13 +20,9 @@ configure_page("Hotel Explorer")
 st.title("Hotel Explorer")
 
 _hotel_index = data.get_hotel_index()
-if not _hotel_index:  # None (missing artifact) or {} (reviews.parquet has 0 rows)
+if not _hotel_index:
     data.missing_artifact_warning("reviews")
     st.stop()
-# Rebind to a freshly, non-Optional-annotated name: mypy doesn't propagate an
-# outer assert/if narrowing into a lambda's closure, so the format_func below
-# would otherwise see _hotel_index's declared (Optional) type, not its
-# narrowed one.
 hotel_index: dict[str, dict[str, Any]] = _hotel_index
 
 hotel_id = st.selectbox(

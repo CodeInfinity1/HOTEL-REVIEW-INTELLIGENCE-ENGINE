@@ -1,16 +1,4 @@
-#!/usr/bin/env python3
-"""Stage 01 — Ingest: raw JSON -> normalized reviews.parquet + profiles passthrough.
-
-Usage:
-    python scripts/01_ingest.py [--raw-dir DIR] [--reviews-out PATH]
-                                [--profiles-out PATH] [--no-write]
-                                [--log-level LEVEL]
-
-Exit codes:
-    0  success (no error-severity validation issues)
-    1  validation failed (error-severity issues present)
-    2  input/IO error (missing or malformed raw files)
-"""
+"""Stage 01 — Ingest: raw JSON -> normalized reviews.parquet + profiles passthrough."""
 from __future__ import annotations
 
 import argparse
@@ -19,9 +7,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from prism import config  # noqa: E402
-from prism.logging_utils import configure_logging, get_logger  # noqa: E402
-from prism import data_io  # noqa: E402
+from prism import config
+from prism.logging_utils import configure_logging, get_logger
+from prism import data_io
 
 logger = get_logger("prism.stage01")
 

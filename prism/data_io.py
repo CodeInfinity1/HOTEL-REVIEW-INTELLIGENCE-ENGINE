@@ -1,10 +1,6 @@
 """M1 — Data foundation: load, normalize, validate, and persist the corpus.
 
-This module is the *only* place raw JSON is read and the *only* place the
-normalized review table is written or read. Every downstream layer consumes
-:func:`load_reviews` and never re-parses the raw files.
-
-Public surface (stable contract for later phases):
+Public surface:
     load_raw_reviews(path)          -> list[dict]
     load_raw_profiles(path)         -> list[dict]
     normalize_reviews(raw)          -> pandas.DataFrame
@@ -28,8 +24,6 @@ from prism.logging_utils import get_logger
 
 logger = get_logger(__name__)
 
-# Canonical column order for the normalized review table. Downstream code may
-# rely on these names and dtypes.
 REVIEW_COLUMNS: tuple[str, ...] = (
     "review_id",
     "hotel_id",
@@ -48,19 +42,16 @@ _SEVERITY_ERROR = "error"
 _SEVERITY_WARNING = "warning"
 
 
-# --------------------------------------------------------------------------
-# Validation result types
-# --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ValidationIssue:
     """A single validation finding."""
 
-    severity: str  # "error" | "warning"
+    severity: str
     code: str
     message: str
     count: int = 0
 
-    def __str__(self) -> str:  # pragma: no cover - trivial formatting
+    def __str__(self) -> str:
         suffix = f" (n={self.count})" if self.count else ""
         return f"[{self.severity.upper()}] {self.code}: {self.message}{suffix}"
 
@@ -117,19 +108,8 @@ class IngestResult:
     n_profiles: int
 
 
-# --------------------------------------------------------------------------
-# Raw loaders
-# --------------------------------------------------------------------------
 def _read_json_list(path: Union[str, Path], what: str) -> list[dict[str, Any]]:
-    """Read a JSON file expected to contain a list of objects.
-
-    Raises
-    ------
-    FileNotFoundError
-        If the path does not exist, with an actionable message.
-    ValueError
-        If the file is not valid JSON or is not a list of objects.
-    """
+    """Read a JSON file expected to contain a list of objects."""
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(
@@ -165,34 +145,14 @@ def load_raw_profiles(path: Union[str, Path, None] = None) -> list[dict[str, Any
     return _read_json_list(path or config.RAW_PROFILES_PATH, "profile")
 
 
-# --------------------------------------------------------------------------
-# Normalization
-# --------------------------------------------------------------------------
 def _parse_city(hotel_name: pd.Series) -> pd.Series:
-    """Derive the city as the text after the final comma in the hotel name.
-
-    Hotel names follow ``"<Hotel>, <City>"`` (e.g. ``"Casa Harbour, Istanbul"``).
-    Names without a comma fall back to the whole string.
-    """
+    """Derive the city as the text after the final comma in the hotel name."""
     parts = hotel_name.astype("string").str.rsplit(", ", n=1)
     return parts.str[-1].str.strip()
 
 
 def normalize_reviews(raw: list[dict[str, Any]]) -> pd.DataFrame:
-    """Turn raw review dicts into a typed, normalized DataFrame.
-
-    Guarantees on the returned frame:
-      * columns are exactly :data:`REVIEW_COLUMNS` in order,
-      * ``review_date`` is ``datetime64`` (unparseable dates become ``NaT``),
-      * ``year_month`` is a ``"YYYY-MM"`` string (``<NA>`` where date is NaT),
-      * ``city``, ``hotel_category``, ``traveler_type`` are ``category`` dtype,
-      * ``rating`` is a nullable integer, ``verified`` is boolean,
-      * missing ``traveler_type`` is preserved as ``<NA>`` (not invented).
-
-    Invalid inputs are handled defensively: a missing required column raises
-    ``ValueError``; malformed individual values are coerced and surfaced later
-    by :func:`validate_reviews` rather than crashing.
-    """
+    """Turn raw review dicts into a typed, normalized DataFrame."""
     if not raw:
         raise ValueError("Cannot normalize an empty review list.")
 
@@ -205,12 +165,10 @@ def normalize_reviews(raw: list[dict[str, Any]]) -> pd.DataFrame:
             f"Present columns: {list(df.columns)}"
         )
 
-    # Optional columns: create if absent so the schema is uniform.
     for col in config.OPTIONAL_REVIEW_FIELDS:
         if col not in df.columns:
             df[col] = pd.NA
 
-    # Types.
     df["review_id"] = df["review_id"].astype("string")
     df["hotel_id"] = df["hotel_id"].astype("string")
     df["hotel_name"] = df["hotel_name"].astype("string")
@@ -219,13 +177,11 @@ def normalize_reviews(raw: list[dict[str, Any]]) -> pd.DataFrame:
     df["review_date"] = pd.to_datetime(df["review_date"], errors="coerce")
     df["verified"] = df["verified"].astype("boolean")
 
-    # Derived columns.
     df["city"] = _parse_city(df["hotel_name"]).astype("category")
     df["year_month"] = (
         df["review_date"].dt.strftime("%Y-%m").astype("string")
     )
 
-    # Normalize empty-ish traveler types to <NA> before categorizing.
     df["traveler_type"] = (
         df["traveler_type"]
         .astype("string")
@@ -235,26 +191,16 @@ def normalize_reviews(raw: list[dict[str, Any]]) -> pd.DataFrame:
     )
     df["hotel_category"] = df["hotel_category"].astype("string").str.strip().astype("category")
 
-    # Reorder to the canonical contract.
     df = df.reindex(columns=list(REVIEW_COLUMNS))
     logger.info("Normalized %d reviews into %d columns", len(df), df.shape[1])
     return df
 
 
-# --------------------------------------------------------------------------
-# Validation
-# --------------------------------------------------------------------------
 def validate_reviews(df: pd.DataFrame, n_raw: Optional[int] = None) -> ValidationReport:
-    """Run integrity and sanity checks over a normalized review table.
-
-    Errors indicate data the pipeline cannot trust (duplicate ids, unparseable
-    dates, out-of-range ratings). Warnings indicate deviations from the
-    expected delivered dataset that are worth surfacing but not fatal.
-    """
+    """Run integrity and sanity checks over a normalized review table."""
     issues: list[ValidationIssue] = []
     n_rows = len(df)
 
-    # --- Errors -----------------------------------------------------------
     n_dupe = int(df["review_id"].duplicated().sum())
     if n_dupe:
         issues.append(
@@ -291,7 +237,6 @@ def validate_reviews(df: pd.DataFrame, n_raw: Optional[int] = None) -> Validatio
             )
         )
 
-    # --- Warnings ---------------------------------------------------------
     bad_cats = set(df["hotel_category"].dropna().unique()) - set(config.VALID_HOTEL_CATEGORIES)
     if bad_cats:
         issues.append(
@@ -353,9 +298,6 @@ def validate_reviews(df: pd.DataFrame, n_raw: Optional[int] = None) -> Validatio
     return report
 
 
-# --------------------------------------------------------------------------
-# Persistence
-# --------------------------------------------------------------------------
 def write_reviews_parquet(
     df: pd.DataFrame, path: Union[str, Path, None] = None
 ) -> Path:
@@ -368,13 +310,7 @@ def write_reviews_parquet(
 
 
 def load_reviews(path: Union[str, Path, None] = None) -> pd.DataFrame:
-    """Load the normalized review table. The downstream read API.
-
-    Raises
-    ------
-    FileNotFoundError
-        If the parquet artifact has not been produced yet (run 01_ingest).
-    """
+    """Load the normalized review table (the downstream read API)."""
     p = Path(path or config.REVIEWS_PARQUET_PATH)
     if not p.exists():
         raise FileNotFoundError(
@@ -388,7 +324,7 @@ def load_reviews(path: Union[str, Path, None] = None) -> pd.DataFrame:
 def write_profiles_passthrough(
     profiles: list[dict[str, Any]], path: Union[str, Path, None] = None
 ) -> Path:
-    """Persist raw profiles unchanged for downstream (M7) consumption."""
+    """Persist raw profiles unchanged for downstream consumption."""
     out = Path(path or config.PROFILES_PASSTHROUGH_PATH)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as handle:
@@ -398,7 +334,7 @@ def write_profiles_passthrough(
 
 
 def validate_profiles(profiles: list[dict[str, Any]]) -> list[ValidationIssue]:
-    """Light validation of the profile records (full parsing is M7/P6)."""
+    """Light validation of the profile records."""
     issues: list[ValidationIssue] = []
     missing_fields = [
         p.get("profile_id", "?")
@@ -419,9 +355,6 @@ def validate_profiles(profiles: list[dict[str, Any]]) -> list[ValidationIssue]:
     return issues
 
 
-# --------------------------------------------------------------------------
-# Orchestrator
-# --------------------------------------------------------------------------
 def ingest(
     raw_reviews_path: Union[str, Path, None] = None,
     raw_profiles_path: Union[str, Path, None] = None,
@@ -429,13 +362,7 @@ def ingest(
     profiles_out: Union[str, Path, None] = None,
     write: bool = True,
 ) -> IngestResult:
-    """Full ingest: load -> normalize -> validate -> (optionally) persist.
-
-    Parameters
-    ----------
-    write:
-        When True, persist the reviews parquet and profiles passthrough.
-    """
+    """Full ingest: load -> normalize -> validate -> (optionally) persist."""
     config.ensure_directories()
 
     raw_reviews = load_raw_reviews(raw_reviews_path)

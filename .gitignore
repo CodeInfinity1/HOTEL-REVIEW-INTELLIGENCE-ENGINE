@@ -7,13 +7,25 @@ dist/
 .venv/
 venv/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets
+.env
+*.env
 
 # OS
 .DS_Store
 
 # Regenerable artifacts (produced by the pipeline; not source of truth)
 data/processed/
-data/cache/
+# data/cache/ is committed (embedding cache + trained model) for offline demo —
+# see README.md "Embedding cache & offline behavior". Ignore anything else that
+# might land there but keep the two committed files.
+data/cache/*
+!data/cache/classifier_model.npz
+!data/cache/embeddings/
+!data/cache/embeddings/*.npz
 
 # Unrelated toolkit material that happens to live in the working directory
 mcp-server-mas-sequential-thinking/

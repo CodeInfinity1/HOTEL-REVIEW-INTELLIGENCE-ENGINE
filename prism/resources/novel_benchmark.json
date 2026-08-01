@@ -1,0 +1,602 @@
+[
+  {
+    "text": "Spotless throughout — you could tell housekeeping actually cared.",
+    "aspect": "cleanliness",
+    "polarity": 1
+  },
+  {
+    "text": "Not a speck of dust anywhere, and the sheets were crisp and fresh.",
+    "aspect": "cleanliness",
+    "polarity": 1
+  },
+  {
+    "text": "immaculate room, sparkling bathroom, honestly cleaner than my own place",
+    "aspect": "cleanliness",
+    "polarity": 1
+  },
+  {
+    "text": "The suite was cleaned to a very high standard every single day of our long two-week stay.",
+    "aspect": "cleanliness",
+    "polarity": 1
+  },
+  {
+    "text": "The carpet was stained and the bathroom reeked of mildew.",
+    "aspect": "cleanliness",
+    "polarity": -1
+  },
+  {
+    "text": "Honestly grim — hair in the tub and the bins had not been emptied once.",
+    "aspect": "cleanliness",
+    "polarity": -1
+  },
+  {
+    "text": "room wasnt clean at all, dust on every surface and sticky floors",
+    "aspect": "cleanliness",
+    "polarity": -1
+  },
+  {
+    "text": "Despite the polished lobby, our room clearly had not seen a proper cleaning in days.",
+    "aspect": "cleanliness",
+    "polarity": -1
+  },
+  {
+    "text": "The staff bent over backwards for us — warm, quick, and genuinely kind.",
+    "aspect": "service_staff",
+    "polarity": 1
+  },
+  {
+    "text": "Front desk remembered our names and sorted every request within minutes.",
+    "aspect": "service_staff",
+    "polarity": 1
+  },
+  {
+    "text": "super friendly team, nothing was ever too much trouble for them",
+    "aspect": "service_staff",
+    "polarity": 1
+  },
+  {
+    "text": "From arrival to departure the concierge anticipated everything we needed before we even asked.",
+    "aspect": "service_staff",
+    "polarity": 1
+  },
+  {
+    "text": "Reception was rude and dismissive whenever we asked for the smallest thing.",
+    "aspect": "service_staff",
+    "polarity": -1
+  },
+  {
+    "text": "Nobody behind the desk seemed to care; we waited forever and got attitude.",
+    "aspect": "service_staff",
+    "polarity": -1
+  },
+  {
+    "text": "staff were unhelpful and kinda cold tbh",
+    "aspect": "service_staff",
+    "polarity": -1
+  },
+  {
+    "text": "The employees were so poorly trained that a simple towel request took three calls and an hour.",
+    "aspect": "service_staff",
+    "polarity": -1
+  },
+  {
+    "text": "Pure indulgence — marble everywhere and a bed like a cloud.",
+    "aspect": "luxury",
+    "polarity": 1
+  },
+  {
+    "text": "Everything felt premium, from the plush robes to the turndown chocolates.",
+    "aspect": "luxury",
+    "polarity": 1
+  },
+  {
+    "text": "opulent af, felt like royalty the entire stay",
+    "aspect": "luxury",
+    "polarity": 1
+  },
+  {
+    "text": "The refinement, from the hand-stitched linens to the private butler, was truly world class.",
+    "aspect": "luxury",
+    "polarity": 1
+  },
+  {
+    "text": "Calls itself high-end but it is basic at best.",
+    "aspect": "luxury",
+    "polarity": -1
+  },
+  {
+    "text": "Nowhere near the upscale experience the price promised — pretty ordinary.",
+    "aspect": "luxury",
+    "polarity": -1
+  },
+  {
+    "text": "meh, nothing fancy, felt like a tired mid-range chain",
+    "aspect": "luxury",
+    "polarity": -1
+  },
+  {
+    "text": "For a self-styled luxury property the furnishings were worn, cheap, and anything but indulgent.",
+    "aspect": "luxury",
+    "polarity": -1
+  },
+  {
+    "text": "Fast, rock-solid wifi — I ran video calls all day without a hitch.",
+    "aspect": "wifi_work",
+    "polarity": 1
+  },
+  {
+    "text": "The internet easily handled my full work-from-hotel setup.",
+    "aspect": "wifi_work",
+    "polarity": 1
+  },
+  {
+    "text": "solid connection, perfect for remote work",
+    "aspect": "wifi_work",
+    "polarity": 1
+  },
+  {
+    "text": "I streamed, uploaded huge files, and joined back-to-back meetings and it never once dropped.",
+    "aspect": "wifi_work",
+    "polarity": 1
+  },
+  {
+    "text": "The wifi kept cutting out mid-call, completely useless for working.",
+    "aspect": "wifi_work",
+    "polarity": -1
+  },
+  {
+    "text": "Barely any signal in the room; forget getting anything done online.",
+    "aspect": "wifi_work",
+    "polarity": -1
+  },
+  {
+    "text": "internet was so slow i couldnt even load my email",
+    "aspect": "wifi_work",
+    "polarity": -1
+  },
+  {
+    "text": "Trying to work here was a nightmare — the connection died every few minutes and nobody fixed it.",
+    "aspect": "wifi_work",
+    "polarity": -1
+  },
+  {
+    "text": "The spa was blissful — steam room, massage, total relaxation.",
+    "aspect": "spa",
+    "polarity": 1
+  },
+  {
+    "text": "Loved the wellness area; the sauna and hot tub were pristine and calming.",
+    "aspect": "spa",
+    "polarity": 1
+  },
+  {
+    "text": "amazing spa day, walked out feeling brand new",
+    "aspect": "spa",
+    "polarity": 1
+  },
+  {
+    "text": "We spent a whole afternoon in the thermal pools and treatment rooms and every therapist was superb.",
+    "aspect": "spa",
+    "polarity": 1
+  },
+  {
+    "text": "The so-called spa was cramped and the sauna was out of order.",
+    "aspect": "spa",
+    "polarity": -1
+  },
+  {
+    "text": "Wellness facilities were a letdown — freezing pool and no treatments available.",
+    "aspect": "spa",
+    "polarity": -1
+  },
+  {
+    "text": "spa was shut half the time and smelled odd",
+    "aspect": "spa",
+    "polarity": -1
+  },
+  {
+    "text": "For a hotel that advertises a luxury spa, the run-down single massage room was a huge disappointment.",
+    "aspect": "spa",
+    "polarity": -1
+  },
+  {
+    "text": "The rooftop bar was buzzing every night — great cocktails and live music.",
+    "aspect": "nightlife",
+    "polarity": 1
+  },
+  {
+    "text": "Perfect base for a night out, with clubs and lounges just steps away.",
+    "aspect": "nightlife",
+    "polarity": 1
+  },
+  {
+    "text": "epic nightlife right downstairs, we partied till dawn",
+    "aspect": "nightlife",
+    "polarity": 1
+  },
+  {
+    "text": "Between the live bands in the lounge and the packed bars nearby the evenings were endlessly fun.",
+    "aspect": "nightlife",
+    "polarity": 1
+  },
+  {
+    "text": "Dead after nine — nowhere to go and nothing happening.",
+    "aspect": "nightlife",
+    "polarity": -1
+  },
+  {
+    "text": "If you want any nightlife this is not it; the area goes silent at dusk.",
+    "aspect": "nightlife",
+    "polarity": -1
+  },
+  {
+    "text": "no bars no clubs, super dull evenings",
+    "aspect": "nightlife",
+    "polarity": -1
+  },
+  {
+    "text": "We hoped for a lively scene but the neighbourhood shut down early and the hotel bar closed at eight.",
+    "aspect": "nightlife",
+    "polarity": -1
+  },
+  {
+    "text": "Steeped in local character — markets, museums, and history all around.",
+    "aspect": "culture",
+    "polarity": 1
+  },
+  {
+    "text": "A wonderfully authentic quarter full of local art and tradition.",
+    "aspect": "culture",
+    "polarity": 1
+  },
+  {
+    "text": "loved soaking up the culture, felt like the real deal",
+    "aspect": "culture",
+    "polarity": 1
+  },
+  {
+    "text": "Every street told a story and the hotel sat right in the heart of the old town's cultural life.",
+    "aspect": "culture",
+    "polarity": 1
+  },
+  {
+    "text": "Felt like a soulless tourist trap with zero local flavour.",
+    "aspect": "culture",
+    "polarity": -1
+  },
+  {
+    "text": "Nothing authentic here — just chain shops and no sense of place.",
+    "aspect": "culture",
+    "polarity": -1
+  },
+  {
+    "text": "totally generic spot, no real culture whatsoever",
+    "aspect": "culture",
+    "polarity": -1
+  },
+  {
+    "text": "We came for a taste of local life but found only sanitized, touristy surroundings with no character.",
+    "aspect": "culture",
+    "polarity": -1
+  },
+  {
+    "text": "Could not be better placed — everything was a short walk away.",
+    "aspect": "location",
+    "polarity": 1
+  },
+  {
+    "text": "Central and convenient; we strolled to every sight with ease.",
+    "aspect": "location",
+    "polarity": 1
+  },
+  {
+    "text": "perfect location, smack in the middle of everything",
+    "aspect": "location",
+    "polarity": 1
+  },
+  {
+    "text": "The position meant the station, the restaurants, and the main attractions were all minutes on foot.",
+    "aspect": "location",
+    "polarity": 1
+  },
+  {
+    "text": "Miles from anything — we needed a taxi for every little errand.",
+    "aspect": "location",
+    "polarity": -1
+  },
+  {
+    "text": "The location was a pain; nothing at all within walking distance.",
+    "aspect": "location",
+    "polarity": -1
+  },
+  {
+    "text": "so far out, we spent a fortune on cabs",
+    "aspect": "location",
+    "polarity": -1
+  },
+  {
+    "text": "Getting anywhere meant a long expensive ride because the hotel sat well outside town with nothing nearby.",
+    "aspect": "location",
+    "polarity": -1
+  },
+  {
+    "text": "Felt completely safe walking back well after midnight.",
+    "aspect": "safety",
+    "polarity": 1
+  },
+  {
+    "text": "A secure, well-lit neighbourhood where I never worried for a second.",
+    "aspect": "safety",
+    "polarity": 1
+  },
+  {
+    "text": "super safe area, zero worries",
+    "aspect": "safety",
+    "polarity": 1
+  },
+  {
+    "text": "Even coming home late through quiet streets I always felt entirely secure and at ease.",
+    "aspect": "safety",
+    "polarity": 1
+  },
+  {
+    "text": "The area felt sketchy after dark and I never felt safe.",
+    "aspect": "safety",
+    "polarity": -1
+  },
+  {
+    "text": "I would not walk here alone at night — it felt genuinely unsafe.",
+    "aspect": "safety",
+    "polarity": -1
+  },
+  {
+    "text": "dodgy neighbourhood, kept looking over my shoulder",
+    "aspect": "safety",
+    "polarity": -1
+  },
+  {
+    "text": "Unsettling figures loitered outside and the poor lighting made the walk back frightening every night.",
+    "aspect": "safety",
+    "polarity": -1
+  },
+  {
+    "text": "Blissfully quiet — not a single sound reached the room.",
+    "aspect": "quiet",
+    "polarity": 1
+  },
+  {
+    "text": "We slept like babies; the room was peaceful and calm.",
+    "aspect": "quiet",
+    "polarity": 1
+  },
+  {
+    "text": "so peaceful, zero street noise",
+    "aspect": "quiet",
+    "polarity": 1
+  },
+  {
+    "text": "Despite being downtown the thick walls and windows kept the room whisper-quiet all night.",
+    "aspect": "quiet",
+    "polarity": 1
+  },
+  {
+    "text": "Constant traffic noise made it impossible to sleep.",
+    "aspect": "quiet",
+    "polarity": -1
+  },
+  {
+    "text": "The walls were paper thin and we heard every neighbour clearly.",
+    "aspect": "quiet",
+    "polarity": -1
+  },
+  {
+    "text": "way too noisy, street racket all night long",
+    "aspect": "quiet",
+    "polarity": -1
+  },
+  {
+    "text": "Between the club below and the rattling air conditioning we barely slept a wink the whole stay.",
+    "aspect": "quiet",
+    "polarity": -1
+  },
+  {
+    "text": "Fantastic for families — the kids' club kept our little ones happy.",
+    "aspect": "family",
+    "polarity": 1
+  },
+  {
+    "text": "So welcoming for children, with a play area and roomy family suites.",
+    "aspect": "family",
+    "polarity": 1
+  },
+  {
+    "text": "great for kids, they loved the pool and the games",
+    "aspect": "family",
+    "polarity": 1
+  },
+  {
+    "text": "Staff handed our toddlers colouring books at check-in and the spacious suite made travelling with children effortless.",
+    "aspect": "family",
+    "polarity": 1
+  },
+  {
+    "text": "Not remotely family-friendly; there was nothing for the children to do.",
+    "aspect": "family",
+    "polarity": -1
+  },
+  {
+    "text": "Definitely an adults-only vibe — our kids were bored and unwelcome.",
+    "aspect": "family",
+    "polarity": -1
+  },
+  {
+    "text": "no kids facilities, felt out of place with the little ones",
+    "aspect": "family",
+    "polarity": -1
+  },
+  {
+    "text": "There was no room for a cot, no children's menu, and clearly no interest in families at all.",
+    "aspect": "family",
+    "polarity": -1
+  },
+  {
+    "text": "The breakfast spread was incredible and the dinners were superb.",
+    "aspect": "food",
+    "polarity": 1
+  },
+  {
+    "text": "Every meal was delicious — fresh, inventive, and beautifully presented.",
+    "aspect": "food",
+    "polarity": 1
+  },
+  {
+    "text": "food was amazing, best hotel breakfast ive ever had",
+    "aspect": "food",
+    "polarity": 1
+  },
+  {
+    "text": "From the a la carte dinners to the buffet breakfast the kitchen consistently turned out outstanding dishes.",
+    "aspect": "food",
+    "polarity": 1
+  },
+  {
+    "text": "The food was bland and overpriced across the board.",
+    "aspect": "food",
+    "polarity": -1
+  },
+  {
+    "text": "Breakfast arrived cold and the restaurant menu was thoroughly disappointing.",
+    "aspect": "food",
+    "polarity": -1
+  },
+  {
+    "text": "meals were pretty bad, wouldnt eat there again",
+    "aspect": "food",
+    "polarity": -1
+  },
+  {
+    "text": "Every dish we tried, from the soggy breakfast to the flavourless dinner, was a genuine letdown.",
+    "aspect": "food",
+    "polarity": -1
+  },
+  {
+    "text": "Incredible value — we got far more than we paid for.",
+    "aspect": "value",
+    "polarity": 1
+  },
+  {
+    "text": "Great bang for the buck; affordable yet generous.",
+    "aspect": "value",
+    "polarity": 1
+  },
+  {
+    "text": "cheap and cheerful, amazing deal",
+    "aspect": "value",
+    "polarity": 1
+  },
+  {
+    "text": "For the modest nightly rate we enjoyed amenities I would expect somewhere twice the price.",
+    "aspect": "value",
+    "polarity": 1
+  },
+  {
+    "text": "Wildly overpriced for what you actually receive.",
+    "aspect": "value",
+    "polarity": -1
+  },
+  {
+    "text": "Not worth the money at all — expensive and underwhelming.",
+    "aspect": "value",
+    "polarity": -1
+  },
+  {
+    "text": "total ripoff, way overpriced for what it is",
+    "aspect": "value",
+    "polarity": -1
+  },
+  {
+    "text": "Given the sky-high nightly cost the tired rooms and constant extra fees felt like a complete waste of money.",
+    "aspect": "value",
+    "polarity": -1
+  },
+  {
+    "text": "The accessible room was superb, with a spacious roll-in shower.",
+    "aspect": "accessibility",
+    "polarity": 1
+  },
+  {
+    "text": "Fully wheelchair-friendly — ramps, wide doors, everything thought through.",
+    "aspect": "accessibility",
+    "polarity": 1
+  },
+  {
+    "text": "great step-free access throughout the building",
+    "aspect": "accessibility",
+    "polarity": 1
+  },
+  {
+    "text": "As a wheelchair user I found the lifts, grab rails, and level entrances made the whole stay genuinely easy.",
+    "aspect": "accessibility",
+    "polarity": 1
+  },
+  {
+    "text": "Called itself accessible but there were steps everywhere.",
+    "aspect": "accessibility",
+    "polarity": -1
+  },
+  {
+    "text": "No lift and narrow doorways made it impossible for my wheelchair.",
+    "aspect": "accessibility",
+    "polarity": -1
+  },
+  {
+    "text": "not accessible at all, stairs just to reach reception",
+    "aspect": "accessibility",
+    "polarity": -1
+  },
+  {
+    "text": "Despite booking an accessible room we found a step at the entrance and a bathroom my wheelchair could not fit into.",
+    "aspect": "accessibility",
+    "polarity": -1
+  },
+  {
+    "text": "Just steps from a gorgeous stretch of golden sand.",
+    "aspect": "beach",
+    "polarity": 1
+  },
+  {
+    "text": "The beach was stunning and right outside our door.",
+    "aspect": "beach",
+    "polarity": 1
+  },
+  {
+    "text": "beautiful beach, literally on the sand",
+    "aspect": "beach",
+    "polarity": 1
+  },
+  {
+    "text": "We rolled out of bed and were swimming in crystal-clear water within a two-minute walk to the shore.",
+    "aspect": "beach",
+    "polarity": 1
+  },
+  {
+    "text": "The 'beachfront' was actually a long drive from any real sand.",
+    "aspect": "beach",
+    "polarity": -1
+  },
+  {
+    "text": "Nowhere near the beach despite what the photos suggested.",
+    "aspect": "beach",
+    "polarity": -1
+  },
+  {
+    "text": "beach was far away and kinda dirty",
+    "aspect": "beach",
+    "polarity": -1
+  },
+  {
+    "text": "The so-called seaside location turned out to be a twenty-minute cab ride from a narrow, litter-strewn beach.",
+    "aspect": "beach",
+    "polarity": -1
+  }
+]

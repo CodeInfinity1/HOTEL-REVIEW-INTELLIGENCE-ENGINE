@@ -1,8 +1,5 @@
-"""Altair chart factories. Every function takes an already-filtered DataFrame
-and returns a chart -- no filtering, grouping-for-analysis, or statistics
-happen here; that would duplicate P4-P6's own computation. Grouping purely
-for chart *display* (e.g. counting rows per category) is fine and lives in
-the calling page, not here.
+"""Altair chart factories. Each function takes an already-filtered DataFrame
+and returns a chart.
 """
 from __future__ import annotations
 
@@ -15,13 +12,7 @@ from components.theme import COLOR_NEGATIVE, COLOR_NEUTRAL, COLOR_POSITIVE, COLO
 def monthly_line_chart(
     df: pd.DataFrame, *, y_field: str, y_title: str, y_domain: list[float] | None = None
 ) -> alt.Chart:
-    """A month-on-x-axis line chart for any already-aggregated numeric column.
-
-    Used for both the rating trend (Hotel Explorer, Executive Dashboard) and
-    the review-volume trend (Executive Dashboard) -- same shape, different
-    column -- so one parameterized factory replaces two near-duplicates.
-    `df` needs `year_month` and `y_field`.
-    """
+    """A month-on-x-axis line chart for any already-aggregated numeric column."""
     y_scale = alt.Scale(domain=y_domain) if y_domain else alt.Undefined
     return (
         alt.Chart(df)
@@ -35,10 +26,7 @@ def monthly_line_chart(
 
 
 def belief_timeline_chart(df: pd.DataFrame) -> alt.LayerChart:
-    """Decayed belief posterior mean with its credible-interval band.
-
-    `df` needs `year_month`, `post_mean`, `ci_low`, `ci_high`.
-    """
+    """Decayed belief posterior mean with its credible-interval band."""
     band = (
         alt.Chart(df)
         .mark_area(opacity=0.15, color=COLOR_PRIMARY)
@@ -70,10 +58,7 @@ def aspect_confidence_chart(df: pd.DataFrame) -> alt.Chart:
 
 
 def seasonality_chart(df: pd.DataFrame) -> alt.Chart:
-    """Month-of-year effect bars, colored by statistical significance.
-
-    `df` needs `month_of_year`, `effect`, `significant`.
-    """
+    """Month-of-year effect bars, colored by statistical significance."""
     return (
         alt.Chart(df)
         .mark_bar()
@@ -125,10 +110,7 @@ def flag_distribution_chart(df: pd.DataFrame) -> alt.Chart:
 
 
 def aspect_polarity_heatmap(df: pd.DataFrame) -> alt.Chart:
-    """Aspect x hotel-category mean-polarity heatmap.
-
-    `df` needs `aspect`, `hotel_category`, `mean_polarity` (already averaged).
-    """
+    """Aspect x hotel-category mean-polarity heatmap."""
     return (
         alt.Chart(df)
         .mark_rect()

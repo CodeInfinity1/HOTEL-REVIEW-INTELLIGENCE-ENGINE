@@ -172,6 +172,26 @@ def test_audit_detects_injected_contradiction(oracle):
     assert not audit.deterministic
 
 
+def test_audit_skips_pandas_na_rating(oracle):
+    # Nullable Int64 columns surface missing ratings as pandas.NA, not float NaN.
+    # The null guard must skip these rows instead of crashing on int(pd.NA).
+    import pandas as pd
+
+    reviews = pd.DataFrame(
+        {
+            "review_id": ["R1", "R2"],
+            "review_text": [
+                "Spotlessly clean room and an immaculate bathroom.",
+                "Spotlessly clean room and an immaculate bathroom.",
+            ],
+            "rating": pd.array([5, pd.NA], dtype="Int64"),
+        }
+    )
+    audit = forensics.compute_rating_consistency(reviews, oracle)
+    assert audit.n_reviews == 1
+    assert audit.n_contradictions == 0
+
+
 def test_sentence_inventory(oracle, sample_raw_reviews):
     inv = forensics.build_sentence_inventory(sample_raw_reviews, oracle)
     assert set(

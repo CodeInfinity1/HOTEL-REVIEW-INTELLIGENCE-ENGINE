@@ -18,7 +18,7 @@ appendix = data.get_evidence_appendix()
 if profile_index is None:
     data.missing_artifact_warning("profiles_parsed")
     st.stop()
-if not recommendations:  # None (missing artifact) or [] (a rebuilt-but-empty run)
+if not recommendations:
     data.missing_artifact_warning("recommendations")
     st.stop()
 if appendix is None:
